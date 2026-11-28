@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\AnatomyModule;
 use App\Models\User;
+use Filament\Pages\Auth\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AnatomyModuleTest extends TestCase
@@ -152,12 +154,28 @@ class AnatomyModuleTest extends TestCase
         $this->actingAs($user)->get('/admin')->assertForbidden();
     }
 
-    public function test_unverified_admin_email_cannot_access_filament(): void
+    public function test_unverified_configured_admin_email_can_access_filament(): void
     {
         config()->set('clinicore.filament_admin_email', 'admin@example.test');
         $user = User::factory()->unverified()->create(['email' => 'admin@example.test']);
 
-        $this->actingAs($user)->get('/admin')->assertForbidden();
+        $this->actingAs($user)->get('/admin')->assertOk();
+    }
+
+    public function test_configured_admin_can_authenticate_through_filament_login(): void
+    {
+        config()->set('clinicore.filament_admin_email', 'admin@example.test');
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+
+        Livewire::test(Login::class)
+            ->fillForm([
+                'email' => 'admin@example.test',
+                'password' => 'password',
+            ])
+            ->call('authenticate')
+            ->assertHasNoFormErrors();
+
+        $this->assertAuthenticatedAs($admin);
     }
 
     public function test_filament_module_form_renders_direct_hotspot_placement_for_uploaded_models(): void

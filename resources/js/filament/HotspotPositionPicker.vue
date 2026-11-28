@@ -46,6 +46,9 @@ const positionLabel = () => ['x', 'y', 'z']
     .map((axis) => `${axis.toUpperCase()}: ${Number(position.value[axis]).toFixed(2)}`)
     .join(' · ')
 
+const hasPosition = () => positionSpace.value === 'gltf-local'
+    || ['x', 'y', 'z'].some((axis) => Number(position.value[axis]) !== 0)
+
 const disposeObject = (object) => {
     object.traverse((child) => {
         if (! child.isMesh) {
@@ -73,18 +76,24 @@ const addMarker = () => {
         marker.material.dispose()
     }
 
+    const worldPosition = getModelHotspotWorldPosition(model, {
+        position_x: position.value.x,
+        position_y: position.value.y,
+        position_z: position.value.z,
+        position_space: positionSpace.value,
+    })
+
+    if (! worldPosition) {
+        return
+    }
+
     const bounds = new THREE.Box3().setFromObject(model)
     const radius = Math.max(bounds.getSize(new THREE.Vector3()).length() * 0.005, 0.005)
     marker = new THREE.Mesh(
         new THREE.SphereGeometry(radius, 16, 16),
         new THREE.MeshBasicMaterial({ color: 0x0f766e }),
     )
-    marker.position.copy(getModelHotspotWorldPosition(model, {
-        position_x: position.value.x,
-        position_y: position.value.y,
-        position_z: position.value.z,
-        position_space: positionSpace.value,
-    }))
+    marker.position.copy(worldPosition)
     scene.add(marker)
 }
 
@@ -296,8 +305,11 @@ onBeforeUnmount(destroyViewer)
                 Pilih titik pada model
             </button>
 
-            <span v-if="modelUrl" class="hotspot-picker__position">
-                Posisi tersimpan: {{ positionLabel() }}
+            <span v-if="modelUrl && hasPosition()" class="hotspot-picker__position">
+                Koordinat saat ini: {{ positionLabel() }}. Simpan formulir untuk menyimpan perubahan.
+            </span>
+            <span v-else-if="modelUrl" class="hotspot-picker__notice">
+                Belum ditempatkan. Klik permukaan model, lalu simpan formulir.
             </span>
             <span v-else class="hotspot-picker__notice">
                 Unggah model GLB terlebih dahulu untuk memilih lokasi hotspot.

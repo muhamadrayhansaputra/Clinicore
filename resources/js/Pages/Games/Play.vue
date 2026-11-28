@@ -5,6 +5,10 @@ import axios from 'axios'
 import App from '../../Layouts/App.vue'
 
 const props = defineProps({
+  player: {
+    type: Object,
+    required: true,
+  },
   attempt: {
     type: Object,
     required: true,
@@ -59,8 +63,8 @@ const livePoints = computed(() => {
         .map((check) => check.isCorrect)
       : Array(matchedPositions.value.length).fill(true)
 
-  return results.filter((isCorrect) => isCorrect).length * 10
-    - results.filter((isCorrect) => !isCorrect).length * 2
+  return results.filter((isCorrect) => isCorrect === true).length * 10
+    - results.filter((isCorrect) => isCorrect === null).length * 2
 })
 const memoryCards = ref([])
 
@@ -176,6 +180,7 @@ function skipQuizQuestion() {
 
   quizError.value = ''
   form.answers[currentQuizQuestion.value.position] = ''
+  quizResults.value[currentQuizQuestion.value.position] = null
   quizFeedback.value = { isSkipped: true }
   quizNextTimeout = window.setTimeout(advanceQuizQuestion, 1200)
 }
@@ -370,215 +375,362 @@ onUnmounted(() => {
   <Head :title="`${modeName} Level ${attempt.level} | Clinicore`" />
 
   <App>
-    <main class="mx-auto max-w-4xl px-5 py-8 sm:px-6 sm:py-12">
-      <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Link href="/games" class="text-sm font-bold text-teal-700 hover:text-teal-800">← Kembali ke games</Link>
-          <h1 class="mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ modeName }} · Level {{ attempt.level }}</h1>
-          <p class="mt-1 text-sm text-slate-500">Selesaikan {{ questions.length }} soal sebelum waktu habis.</p>
-        </div>
-        <div class="flex items-center gap-3">
-          <div class="rounded-2xl border border-teal-100 bg-teal-50 px-4 py-3 text-center text-teal-800">
-            <span class="block text-xs font-bold uppercase tracking-wide">Skor saat ini</span>
-            <span class="mt-1 block text-2xl font-extrabold">{{ livePoints }} PTS</span>
-          </div>
-          <div :class="['rounded-2xl border px-5 py-3 text-center', secondsLeft <= 30 ? 'border-red-200 bg-red-50 text-red-700' : 'border-teal-100 bg-teal-50 text-teal-800']">
-            <span class="block text-xs font-bold uppercase tracking-wide">Sisa waktu</span>
-            <span class="mt-1 block font-mono text-2xl font-extrabold" role="timer" aria-live="polite">{{ timerText }}</span>
-          </div>
-        </div>
-      </header>
-
-      <section v-if="attempt.mode === 'kuis' && currentQuizQuestion" class="space-y-5">
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-          <div class="mb-4 flex items-center justify-between">
-            <span class="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">Soal {{ activeQuestion + 1 }} dari {{ questions.length }}</span>
-            <span class="text-xs font-semibold text-slate-400">+10 benar · −2 salah</span>
-          </div>
-          <h2 class="text-lg font-bold leading-7 text-slate-900">{{ currentQuizQuestion.prompt }}</h2>
-          <div class="mt-5 grid gap-3 sm:grid-cols-2">
-            <button
-              v-for="([key, option], optionIndex) in Object.entries(currentQuizQuestion.options)"
-              :key="key"
-              type="button"
-              :disabled="submitted || checkingAnswer || quizFeedback !== null"
-              :aria-pressed="form.answers[currentQuizQuestion.position] === key"
-              :class="[
-                'flex items-center gap-3 rounded-xl border p-4 text-left text-sm font-medium transition',
-                quizFeedback && key === quizFeedback.correctAnswer ? 'border-emerald-500 bg-emerald-50 text-emerald-900' :
-                  quizFeedback && key === quizFeedback.selectedAnswer && !quizFeedback.isCorrect ? 'border-red-500 bg-red-50 text-red-900' :
-                    form.answers[currentQuizQuestion.position] === key ? 'border-teal-500 bg-teal-50 text-teal-900' : 'border-slate-200 hover:border-teal-300',
-              ]"
-              @click="chooseQuizAnswer(key)"
+    <div
+      class="min-h-[calc(100vh-73px)] bg-[#FBF8F3] text-[#2B241E] selection:bg-[#E07A6B]/20 selection:text-[#2B241E]"
+      style="font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;"
+    >
+      <main class="mx-auto max-w-4xl px-5 py-8 sm:px-6 sm:py-12">
+        
+        <!-- Header Sesi Permainan -->
+        <header class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#EAE2D6] pb-6">
+          <div>
+            <Link
+              href="/games"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C85A4A] transition-colors hover:text-[#9E4234]"
             >
-              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold uppercase text-slate-600">{{ String.fromCharCode(65 + optionIndex) }}</span>
-              {{ option }}
+              <span>&larr;</span>
+              <span>Kembali ke Arena</span>
+            </Link>
+
+            <h1
+              class="mt-2.5 text-2xl font-normal tracking-tight text-[#2B241E] sm:text-3xl"
+              style="font-family: 'Playfair Display', 'Georgia', serif;"
+            >
+              {{ modeName }} &middot; Level {{ attempt.level }}
+            </h1>
+
+            <div class="mt-2.5 flex items-center gap-2.5 text-xs font-medium text-[#7A6F64] sm:text-sm">
+              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D48C7E] bg-[#FFFDFB] p-0.5">
+                <img
+                  v-if="player.profile_picture_url"
+                  :src="player.profile_picture_url"
+                  :alt="`Foto profil ${player.username}`"
+                  class="h-full w-full rounded-full object-cover"
+                >
+                <span
+                  v-else
+                  class="flex h-full w-full items-center justify-center rounded-full bg-[#FDF2F0] text-[11px] font-bold text-[#C85A4A]"
+                >
+                  {{ player.username.charAt(0).toUpperCase() }}
+                </span>
+              </div>
+              <span>{{ player.username }} &middot; Selesaikan {{ questions.length }} soal sebelum waktu habis.</span>
+            </div>
+          </div>
+
+          <!-- Kartu Skor & Sisa Waktu -->
+          <div class="flex items-center gap-3">
+            <div class="rounded-2xl border border-[#ECCDC4] bg-[#FDF2F0] px-4 py-3 text-center shadow-2xs">
+              <span class="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#9E4234]">
+                Skor Saat Ini
+              </span>
+              <span
+                class="mt-1 block text-2xl font-semibold text-[#C85A4A]"
+                style="font-family: 'Playfair Display', 'Georgia', serif;"
+              >
+                {{ livePoints }} PTS
+              </span>
+            </div>
+
+            <div
+              :class="[
+                'rounded-2xl border px-5 py-3 text-center shadow-2xs transition-colors',
+                secondsLeft <= 30
+                  ? 'border-[#E07A6B] bg-[#FBEAE7] text-[#B53D2D]'
+                  : 'border-[#E5E0F5] bg-[#F7F5FD] text-[#5C49B8]'
+              ]"
+            >
+              <span class="block text-[10px] font-bold uppercase tracking-[0.18em] opacity-80">
+                Sisa Waktu
+              </span>
+              <span
+                class="mt-1 block font-mono text-2xl font-bold"
+                role="timer"
+                aria-live="polite"
+              >
+                {{ timerText }}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <!-- MODE 1: KUIS PILIHAN GANDA -->
+        <section v-if="attempt.mode === 'kuis' && currentQuizQuestion" class="space-y-5">
+          <article class="rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] p-6 shadow-[0_4px_24px_rgba(43,36,30,0.03)] sm:p-8">
+            <div class="mb-5 flex items-center justify-between border-b border-[#F2ECE2] pb-3.5">
+              <span class="rounded-full border border-[#ECCDC4] bg-[#FDF2F0] px-3.5 py-1 text-xs font-semibold text-[#9E4234]">
+                Soal {{ activeQuestion + 1 }} dari {{ questions.length }}
+              </span>
+              <span class="text-xs font-medium text-[#8C7F72]">
+                +10 benar &middot; 0 salah &middot; &minus;2 kosong
+              </span>
+            </div>
+
+            <h2
+              class="text-xl font-normal leading-relaxed text-[#2B241E] sm:text-2xl"
+              style="font-family: 'Playfair Display', 'Georgia', serif;"
+            >
+              {{ currentQuizQuestion.prompt }}
+            </h2>
+
+            <div class="mt-6 grid gap-3.5 sm:grid-cols-2">
+              <button
+                v-for="([key, option], optionIndex) in Object.entries(currentQuizQuestion.options)"
+                :key="key"
+                type="button"
+                :disabled="submitted || checkingAnswer || quizFeedback !== null"
+                :aria-pressed="form.answers[currentQuizQuestion.position] === key"
+                :class="[
+                  'group flex items-center gap-3.5 rounded-2xl border p-4 text-left text-sm font-medium transition-all duration-200',
+                  quizFeedback && key === quizFeedback.correctAnswer
+                    ? 'border-[#8CB89F] bg-[#EAF4EE] text-[#264D38]'
+                    : quizFeedback && key === quizFeedback.selectedAnswer && !quizFeedback.isCorrect
+                      ? 'border-[#E07A6B] bg-[#FBEAE7] text-[#8F3124]'
+                      : form.answers[currentQuizQuestion.position] === key
+                        ? 'border-[#E07A6B] bg-[#FDF2F0] text-[#2B241E]'
+                        : 'border-[#EAE2D6] bg-[#FAF6F0]/50 text-[#2B241E] hover:border-[#ECCDC4] hover:bg-[#FDF7F5]',
+                ]"
+                @click="chooseQuizAnswer(key)"
+              >
+                <span
+                  :class="[
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold uppercase transition-colors',
+                    quizFeedback && key === quizFeedback.correctAnswer
+                      ? 'border-[#8CB89F] bg-[#FFFDFB] text-[#264D38]'
+                      : quizFeedback && key === quizFeedback.selectedAnswer && !quizFeedback.isCorrect
+                        ? 'border-[#E07A6B] bg-[#FFFDFB] text-[#8F3124]'
+                        : 'border-[#DFD5C7] bg-[#FFFDFB] text-[#6B6054] group-hover:border-[#ECCDC4] group-hover:text-[#C85A4A]'
+                  ]"
+                >
+                  {{ String.fromCharCode(65 + optionIndex) }}
+                </span>
+                <span class="leading-snug">{{ option }}</span>
+              </button>
+            </div>
+
+            <p v-if="checkingAnswer" class="mt-5 text-sm font-medium text-[#7A6F64]" role="status">
+              Memeriksa jawaban…
+            </p>
+
+            <div
+              v-else-if="quizFeedback"
+              class="mt-5 rounded-2xl border p-4 text-sm font-medium"
+              :class="
+                quizFeedback.isSkipped
+                  ? 'border-[#E5DDD0] bg-[#FAF6F0] text-[#5C5346]'
+                  : quizFeedback.isCorrect
+                    ? 'border-[#B6D4C3] bg-[#EAF4EE] text-[#264D38]'
+                    : 'border-[#ECCDC4] bg-[#FBEAE7] text-[#8F3124]'
+              "
+              role="status"
+              aria-live="polite"
+            >
+              {{ quizFeedback.isSkipped ? 'Soal dilewati. Nilai untuk soal ini −2 PTS.' : quizFeedback.isCorrect ? 'Benar! +10 PTS.' : `Belum tepat. Nilai untuk soal ini 0 PTS. Jawaban yang benar: ${currentQuizQuestion.options[quizFeedback.correctAnswer]}.` }}
+              <span v-if="!quizFeedback.isSkipped" class="ml-1 opacity-85">Soal berikutnya sebentar lagi…</span>
+            </div>
+
+            <p v-if="quizError" class="mt-4 text-sm font-semibold text-[#C85A4A]" role="alert">
+              {{ quizError }}
+            </p>
+
+            <div v-if="!quizFeedback && !checkingAnswer" class="mt-6 border-t border-[#F2ECE2] pt-4">
+              <button
+                type="button"
+                class="text-xs font-semibold text-[#8C7F72] underline decoration-[#DFD5C7] underline-offset-4 transition-colors hover:text-[#2B241E]"
+                @click="skipQuizQuestion"
+              >
+                Lewati soal (−2 PTS)
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <!-- MODE 2: TEKA-TEKI SILANG (TTS) -->
+        <section v-else-if="attempt.mode === 'tts'" class="space-y-6">
+          <div class="rounded-2xl border border-[#EDE2A6] bg-[#FCF5C7]/75 p-4 text-[#5C5346]">
+            <h2
+              class="text-base font-medium text-[#2B241E]"
+              style="font-family: 'Playfair Display', 'Georgia', serif;"
+            >
+              Petunjuk Teka-Teki Silang
+            </h2>
+            <p class="mt-1 text-xs leading-relaxed">
+              Pilih petunjuk di bawah, lalu isi satu huruf per kotak. Huruf pada kotak perpotongan dipakai bersama.
+            </p>
+          </div>
+
+          <!-- Grid Kotak TTS -->
+          <div class="overflow-x-auto rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] p-5 shadow-[0_4px_24px_rgba(43,36,30,0.03)] sm:p-7">
+            <div
+              role="grid"
+              :aria-rowcount="crossword.rows"
+              :aria-colcount="crossword.columns"
+              class="mx-auto grid w-max"
+              :style="{
+                gridTemplateColumns: `repeat(${crossword.columns}, 2.35rem)`,
+                gridTemplateRows: `repeat(${crossword.rows}, 2.35rem)`,
+              }"
+            >
+              <div
+                v-for="cell in crossword.cells"
+                :key="cell.key"
+                role="gridcell"
+                :style="{ gridColumn: cell.column + 1, gridRow: cell.row + 1 }"
+                class="relative border border-[#8C7F72] bg-[#FFFDFB]"
+              >
+                <span v-if="cell.number" class="pointer-events-none absolute left-1 top-0.5 text-[9px] font-bold leading-none text-[#8C7F72]">
+                  {{ cell.number }}
+                </span>
+                <input
+                  :id="`crossword-cell-${cell.key.replace(':', '-')}`"
+                  :aria-label="crosswordCellLabel(cell)"
+                  type="text"
+                  maxlength="1"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  :value="crosswordLetters[cell.key]"
+                  :disabled="submitted"
+                  class="h-full w-full border-0 bg-transparent p-0 pt-1 text-center text-sm font-bold uppercase text-[#2B241E] outline-none focus:bg-[#FDF2F0]/60 focus:ring-2 focus:ring-inset focus:ring-[#E07A6B] disabled:opacity-100"
+                  @focus="selectEntryForCell(cell)"
+                  @click="selectCrosswordCell(cell)"
+                  @input="updateCrosswordLetter($event, cell)"
+                  @keydown.backspace="moveToPreviousCrosswordLetter($event, cell)"
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Daftar Petunjuk Mendatar & Menurun -->
+          <div class="grid gap-6 md:grid-cols-2">
+            <section aria-labelledby="across-clues-title" class="rounded-[24px] border border-[#EAE2D6] bg-[#FFFDFB] p-5 shadow-[0_4px_20px_rgba(43,36,30,0.02)]">
+              <h2
+                id="across-clues-title"
+                class="mb-3 border-b border-[#F2ECE2] pb-2.5 text-xs font-bold uppercase tracking-[0.18em] text-[#C85A4A]"
+              >
+                Mendatar
+              </h2>
+              <div class="space-y-2">
+                <button
+                  v-for="entry in acrossClues"
+                  :key="entry.position"
+                  type="button"
+                  :aria-pressed="activeCrosswordEntry?.position === entry.position && activeCrosswordEntry?.direction === entry.direction"
+                  :class="[
+                    'flex w-full items-start gap-3 rounded-xl p-2.5 text-left text-sm transition-colors',
+                    activeCrosswordEntry?.position === entry.position && activeCrosswordEntry?.direction === entry.direction
+                      ? 'bg-[#FDF2F0] text-[#2B241E]'
+                      : 'text-[#52483F] hover:bg-[#FAF6F0]',
+                  ]"
+                  @click="selectCrosswordEntry(entry)"
+                >
+                  <span class="min-w-5 font-bold text-[#C85A4A]">{{ entry.number }}.</span>
+                  <span>
+                    {{ entry.prompt }}
+                    <span v-if="crosswordChecks[entry.position]?.checking" class="mt-1 block text-xs font-medium text-[#8C7F72]">Memeriksa jawaban…</span>
+                    <span v-else-if="crosswordChecks[entry.position]?.isCorrect === true" class="mt-1 block text-xs font-semibold text-[#2E6F4E]">Benar &middot; +10 PTS</span>
+                    <span v-else-if="crosswordChecks[entry.position]?.isCorrect === false" class="mt-1 block text-xs font-semibold text-[#B53D2D]">Belum tepat &middot; 0 PTS &middot; jawaban: {{ crosswordChecks[entry.position].correctAnswer }}</span>
+                    <span v-else-if="crosswordChecks[entry.position]?.error" class="mt-1 block text-xs font-semibold text-[#B53D2D]">{{ crosswordChecks[entry.position].error }}</span>
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <section aria-labelledby="down-clues-title" class="rounded-[24px] border border-[#EAE2D6] bg-[#FFFDFB] p-5 shadow-[0_4px_20px_rgba(43,36,30,0.02)]">
+              <h2
+                id="down-clues-title"
+                class="mb-3 border-b border-[#F2ECE2] pb-2.5 text-xs font-bold uppercase tracking-[0.18em] text-[#6E59CF]"
+              >
+                Menurun
+              </h2>
+              <div class="space-y-2">
+                <button
+                  v-for="entry in downClues"
+                  :key="entry.position"
+                  type="button"
+                  :aria-pressed="activeCrosswordEntry?.position === entry.position && activeCrosswordEntry?.direction === entry.direction"
+                  :class="[
+                    'flex w-full items-start gap-3 rounded-xl p-2.5 text-left text-sm transition-colors',
+                    activeCrosswordEntry?.position === entry.position && activeCrosswordEntry?.direction === entry.direction
+                      ? 'bg-[#F7F5FD] text-[#2B241E]'
+                      : 'text-[#52483F] hover:bg-[#FAF6F0]',
+                  ]"
+                  @click="selectCrosswordEntry(entry)"
+                >
+                  <span class="min-w-5 font-bold text-[#6E59CF]">{{ entry.number }}.</span>
+                  <span>
+                    {{ entry.prompt }}
+                    <span v-if="crosswordChecks[entry.position]?.checking" class="mt-1 block text-xs font-medium text-[#8C7F72]">Memeriksa jawaban…</span>
+                    <span v-else-if="crosswordChecks[entry.position]?.isCorrect === true" class="mt-1 block text-xs font-semibold text-[#2E6F4E]">Benar &middot; +10 PTS</span>
+                    <span v-else-if="crosswordChecks[entry.position]?.isCorrect === false" class="mt-1 block text-xs font-semibold text-[#B53D2D]">Belum tepat &middot; 0 PTS &middot; jawaban: {{ crosswordChecks[entry.position].correctAnswer }}</span>
+                    <span v-else-if="crosswordChecks[entry.position]?.error" class="mt-1 block text-xs font-semibold text-[#B53D2D]">{{ crosswordChecks[entry.position].error }}</span>
+                  </span>
+                </button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- MODE 3: MEMORY CARD -->
+        <section v-else class="rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] p-6 shadow-[0_4px_24px_rgba(43,36,30,0.03)] sm:p-8">
+          <div class="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-[#F2ECE2] pb-4">
+            <div>
+              <h2
+                class="text-xl font-normal text-[#2B241E]"
+                style="font-family: 'Playfair Display', 'Georgia', serif;"
+              >
+                Temukan {{ questions.length }} Pasangan Anatomi
+              </h2>
+              <p class="mt-1 text-xs text-[#7A6F64]">
+                Pilih dua kartu secara bergantian. Pasangan yang cocok akan tetap terbuka.
+              </p>
+            </div>
+
+            <span class="rounded-full border border-[#ECCDC4] bg-[#FDF2F0] px-3.5 py-1 text-xs font-semibold text-[#9E4234]">
+              Cocok: {{ matchedPositions.length }} / {{ questions.length }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
+            <button
+              v-for="card in memoryCards"
+              :key="card.id"
+              type="button"
+              :disabled="submitted || matchedPositions.includes(card.position) || flippedCards.length === 2"
+              :aria-label="isCardVisible(card) ? card.text : 'Kartu tertutup'"
+              :class="[
+                'flex min-h-24 items-center justify-center rounded-2xl border p-3.5 text-center transition-all duration-200 sm:min-h-32',
+                isCardVisible(card)
+                  ? 'border-[#E07A6B] bg-[#FDF2F0] text-sm font-semibold text-[#2B241E] shadow-2xs'
+                  : 'border-[#E5DDD0] bg-[#FAF6F0] text-2xl font-normal text-[#B5A898] hover:-translate-y-0.5 hover:border-[#ECCDC4] hover:bg-[#FDF7F5] hover:text-[#C85A4A]',
+              ]"
+              :style="!isCardVisible(card) ? 'font-family: \'Playfair Display\', \'Georgia\', serif;' : ''"
+              @click="revealCard(card)"
+            >
+              {{ isCardVisible(card) ? card.text : '?' }}
             </button>
           </div>
-          <p v-if="checkingAnswer" class="mt-4 text-sm font-semibold text-slate-500" role="status">Memeriksa jawaban…</p>
-          <p
-            v-else-if="quizFeedback"
-            class="mt-4 rounded-xl p-3 text-sm font-semibold"
-            :class="quizFeedback.isSkipped ? 'bg-slate-100 text-slate-700' : quizFeedback.isCorrect ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'"
-            role="status"
-            aria-live="polite"
-          >
-            {{ quizFeedback.isSkipped ? 'Soal dilewati. Nilai untuk soal ini 0 PTS.' : quizFeedback.isCorrect ? 'Benar! +10 PTS.' : `Belum tepat. Jawaban yang benar: ${currentQuizQuestion.options[quizFeedback.correctAnswer]}.` }}
-            <span v-if="!quizFeedback.isSkipped" class="ml-1">Soal berikutnya sebentar lagi…</span>
+        </section>
+
+        <!-- Bar Aksi Bawah -->
+        <div class="mt-7 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+          <p v-if="form.errors.answers" class="text-sm font-medium text-[#C85A4A]">
+            {{ form.errors.answers }}
           </p>
-          <p v-if="quizError" class="mt-4 text-sm font-semibold text-red-600" role="alert">{{ quizError }}</p>
+          <p v-else class="text-xs text-[#8C7F72]">
+            Jawaban yang belum diisi akan dihitung −2 PTS saat sesi diselesaikan.
+          </p>
+
           <button
-            v-if="!quizFeedback && !checkingAnswer"
             type="button"
-            class="mt-4 text-sm font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4 hover:text-slate-700"
-            @click="skipQuizQuestion"
+            :disabled="submitted || form.processing"
+            class="w-full rounded-full bg-[#2B241E] px-7 py-3.5 text-sm font-semibold text-[#FFFDFB] shadow-[0_6px_16px_rgba(43,36,30,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#C85A4A] disabled:translate-y-0 disabled:cursor-wait disabled:bg-[#DFD5C7] disabled:text-[#9A8C7E] disabled:shadow-none sm:w-auto"
+            @click="submitAnswers"
           >
-            Lewati soal (0 PTS)
-          </button>
-        </article>
-      </section>
-
-      <section v-else-if="attempt.mode === 'tts'" class="space-y-6">
-        <div class="rounded-2xl border border-teal-100 bg-teal-50 p-4">
-          <h2 class="font-bold uppercase tracking-wide text-teal-900">Teka-Teki Silang</h2>
-          <p class="mt-1 text-sm text-teal-800">Pilih petunjuk, lalu isi satu huruf per kotak. Huruf pada kotak perpotongan dipakai bersama.</p>
-        </div>
-
-        <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div
-            role="grid"
-            :aria-rowcount="crossword.rows"
-            :aria-colcount="crossword.columns"
-            class="mx-auto grid w-max"
-            :style="{
-              gridTemplateColumns: `repeat(${crossword.columns}, 2.25rem)`,
-              gridTemplateRows: `repeat(${crossword.rows}, 2.25rem)`,
-            }"
-          >
-            <div
-              v-for="cell in crossword.cells"
-              :key="cell.key"
-              role="gridcell"
-              :style="{ gridColumn: cell.column + 1, gridRow: cell.row + 1 }"
-              class="relative border border-slate-400 bg-white"
-            >
-              <span v-if="cell.number" class="pointer-events-none absolute left-0.5 top-0 text-[9px] leading-none text-slate-500">
-                {{ cell.number }}
-              </span>
-              <input
-                :id="`crossword-cell-${cell.key.replace(':', '-')}`"
-                :aria-label="crosswordCellLabel(cell)"
-                type="text"
-                maxlength="1"
-                autocomplete="off"
-                autocapitalize="characters"
-                :value="crosswordLetters[cell.key]"
-                :disabled="submitted"
-                class="h-full w-full border-0 bg-transparent p-0 pt-1 text-center text-sm font-bold uppercase text-slate-900 outline-none focus:ring-2 focus:ring-inset focus:ring-teal-500 disabled:opacity-100"
-                @focus="selectEntryForCell(cell)"
-                @click="selectCrosswordCell(cell)"
-                @input="updateCrosswordLetter($event, cell)"
-                @keydown.backspace="moveToPreviousCrosswordLetter($event, cell)"
-              >
-            </div>
-          </div>
-        </div>
-
-        <div class="grid gap-6 md:grid-cols-2">
-          <section aria-labelledby="across-clues-title" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 id="across-clues-title" class="mb-3 text-sm font-extrabold uppercase tracking-wider text-teal-800">Mendatar</h2>
-            <div class="space-y-2">
-              <button
-                v-for="entry in acrossClues"
-                :key="entry.position"
-                type="button"
-                :aria-pressed="activeCrosswordEntry?.position === entry.position && activeCrosswordEntry?.direction === entry.direction"
-                :class="[
-                  'flex w-full items-start gap-3 rounded-lg p-2 text-left text-sm transition',
-                  activeCrosswordEntry?.position === entry.position && activeCrosswordEntry?.direction === entry.direction
-                    ? 'bg-teal-50 text-teal-950'
-                    : 'text-slate-700 hover:bg-slate-50',
-                ]"
-                @click="selectCrosswordEntry(entry)"
-              >
-                <span class="min-w-5 font-extrabold text-teal-700">{{ entry.number }}.</span>
-                <span>
-                  {{ entry.prompt }}
-                  <span v-if="crosswordChecks[entry.position]?.checking" class="mt-1 block text-xs font-semibold text-slate-500">Memeriksa jawaban…</span>
-                  <span v-else-if="crosswordChecks[entry.position]?.isCorrect === true" class="mt-1 block text-xs font-semibold text-emerald-700">Benar · +10 PTS</span>
-                  <span v-else-if="crosswordChecks[entry.position]?.isCorrect === false" class="mt-1 block text-xs font-semibold text-red-700">Belum tepat · jawaban: {{ crosswordChecks[entry.position].correctAnswer }} · −2 PTS</span>
-                  <span v-else-if="crosswordChecks[entry.position]?.error" class="mt-1 block text-xs font-semibold text-red-700">{{ crosswordChecks[entry.position].error }}</span>
-                </span>
-              </button>
-            </div>
-          </section>
-
-          <section aria-labelledby="down-clues-title" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 id="down-clues-title" class="mb-3 text-sm font-extrabold uppercase tracking-wider text-teal-800">Menurun</h2>
-            <div class="space-y-2">
-              <button
-                v-for="entry in downClues"
-                :key="entry.position"
-                type="button"
-                :aria-pressed="activeCrosswordEntry?.position === entry.position && activeCrosswordEntry?.direction === entry.direction"
-                :class="[
-                  'flex w-full items-start gap-3 rounded-lg p-2 text-left text-sm transition',
-                  activeCrosswordEntry?.position === entry.position && activeCrosswordEntry?.direction === entry.direction
-                    ? 'bg-teal-50 text-teal-950'
-                    : 'text-slate-700 hover:bg-slate-50',
-                ]"
-                @click="selectCrosswordEntry(entry)"
-              >
-                <span class="min-w-5 font-extrabold text-teal-700">{{ entry.number }}.</span>
-                <span>
-                  {{ entry.prompt }}
-                  <span v-if="crosswordChecks[entry.position]?.checking" class="mt-1 block text-xs font-semibold text-slate-500">Memeriksa jawaban…</span>
-                  <span v-else-if="crosswordChecks[entry.position]?.isCorrect === true" class="mt-1 block text-xs font-semibold text-emerald-700">Benar · +10 PTS</span>
-                  <span v-else-if="crosswordChecks[entry.position]?.isCorrect === false" class="mt-1 block text-xs font-semibold text-red-700">Belum tepat · jawaban: {{ crosswordChecks[entry.position].correctAnswer }} · −2 PTS</span>
-                  <span v-else-if="crosswordChecks[entry.position]?.error" class="mt-1 block text-xs font-semibold text-red-700">{{ crosswordChecks[entry.position].error }}</span>
-                </span>
-              </button>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <section v-else class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <div class="mb-5">
-          <h2 class="text-lg font-bold text-slate-900">Temukan {{ questions.length }} pasangan</h2>
-          <p class="mt-1 text-sm text-slate-500">Pilih dua kartu secara bergantian. Pasangan yang cocok akan tetap terbuka.</p>
-        </div>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <button
-            v-for="card in memoryCards"
-            :key="card.id"
-            type="button"
-            :disabled="submitted || matchedPositions.includes(card.position) || flippedCards.length === 2"
-            :aria-label="isCardVisible(card) ? card.text : 'Kartu tertutup'"
-            :class="[
-              'flex min-h-24 items-center justify-center rounded-2xl border p-3 text-center text-sm font-bold transition sm:min-h-32',
-              isCardVisible(card) ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-slate-200 bg-slate-100 text-slate-400 hover:border-teal-300 hover:bg-teal-50',
-            ]"
-            @click="revealCard(card)"
-          >
-            {{ isCardVisible(card) ? card.text : '?' }}
+            {{ submitted ? 'Mengirim hasil…' : 'Selesaikan Level' }}
           </button>
         </div>
-        <p class="mt-4 text-sm font-semibold text-slate-600">Pasangan ditemukan: {{ matchedPositions.length }} / {{ questions.length }}</p>
-      </section>
 
-      <div class="mt-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <p v-if="form.errors.answers" class="text-sm text-red-600">{{ form.errors.answers }}</p>
-        <p v-else class="text-xs text-slate-500">Jawaban yang belum diisi akan dihitung 0 PTS.</p>
-        <button
-          type="button"
-          :disabled="submitted || form.processing"
-          class="w-full rounded-xl bg-teal-600 px-6 py-3 font-bold text-white transition hover:bg-teal-700 disabled:cursor-wait disabled:bg-slate-300 sm:w-auto"
-          @click="submitAnswers"
-        >
-          {{ submitted ? 'Mengirim hasil…' : 'Selesaikan level' }}
-        </button>
-      </div>
-    </main>
+      </main>
+    </div>
   </App>
 </template>

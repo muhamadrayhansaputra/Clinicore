@@ -2,9 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\GameAttemptResource\Pages\ManageGameAttempts;
 use App\Filament\Resources\GameLevelResource\Pages\EditGameLevel;
 use App\Filament\Resources\GameLevelResource\RelationManagers\QuestionsRelationManager;
-use App\Filament\Resources\GameAttemptResource\Pages\ManageGameAttempts;
+use App\Filament\Resources\UserResource;
+use App\Filament\Resources\UserResource\Pages\EditUser;
+use App\Filament\Resources\UserResource\Pages\ViewUser;
+use App\Filament\Resources\UserResource\RelationManagers\GameAttemptsRelationManager;
+use App\Filament\Widgets\GameTrafficChart;
+use App\Filament\Widgets\TrafficOverview;
 use App\Models\GameAttempt;
 use App\Models\GameLevel;
 use App\Models\GameQuestion;
@@ -12,6 +18,7 @@ use App\Models\User;
 use App\Support\CrosswordGenerator;
 use Database\Seeders\GameQuestionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Testing\AssertableInertia as Assert;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -20,7 +27,17 @@ class GameTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_games_page_lists_all_modes_and_six_levels_for_guests(): void
+    private User $player;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->player = User::factory()->create(['username' => 'clinicore_player']);
+        $this->actingAs($this->player);
+    }
+
+    public function test_games_page_lists_all_modes_and_six_levels(): void
     {
         $response = $this->get(route('games.index'));
 
@@ -35,7 +52,16 @@ class GameTest extends TestCase
                 ->where('levels.kuis.1.is_unlocked', false));
     }
 
-    public function test_guest_cannot_start_a_level_before_completing_the_previous_level(): void
+    public function test_guest_can_view_games_but_cannot_start_a_level(): void
+    {
+        Auth::logout();
+
+        $this->get(route('games.index'))->assertOk();
+        $this->post(route('games.attempts.store'), ['game_level_id' => 1])
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_player_cannot_start_a_level_before_completing_the_previous_level(): void
     {
         $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 2)->firstOrFail();
         $this->createFiveQuestions($level);
@@ -159,9 +185,10 @@ class GameTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Leaderboard')
                 ->has('leaderboard', 2)
-                ->where('leaderboard.0.username', 'Pemain skor tinggi')
-                ->where('leaderboard.0.points', 20)
-                ->where('leaderboard.1.username', 'Pemain cepat'));
+                ->where('leaderboard.0.username', $this->player->username)
+                ->where('leaderboard.0.points', 14)
+                ->where('leaderboard.1.username', $this->player->username)
+                ->where('leaderboard.1.points', 2));
     }
 
     public function test_leaderboard_only_includes_results_from_the_current_monday_week(): void
@@ -169,11 +196,13 @@ class GameTest extends TestCase
         $this->travelTo('2026-11-18 12:00:00');
         $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
         GameAttempt::factory()->for($level)->create([
+            'user_id' => null,
             'username' => 'Pemain minggu lalu',
             'points' => 100,
             'completed_at' => '2026-11-15 23:59:59',
         ]);
         GameAttempt::factory()->for($level)->create([
+            'user_id' => null,
             'username' => 'Pemain minggu ini',
             'points' => 10,
             'completed_at' => '2026-11-16 00:00:01',
@@ -187,7 +216,7 @@ class GameTest extends TestCase
                 ->where('leaderboard.0.username', 'Pemain minggu ini'));
     }
 
-    public function test_guest_cannot_start_a_level_without_questions(): void
+    public function test_player_cannot_start_a_level_without_questions(): void
     {
         $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
 
@@ -205,7 +234,7 @@ class GameTest extends TestCase
         $this->assertDatabaseCount('game_attempts', 0);
     }
 
-    public function test_guest_can_play_and_score_more_than_five_questions(): void
+    public function test_player_can_play_and_score_more_than_five_questions(): void
     {
         $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
         $this->createFiveQuestions($level);
@@ -253,13 +282,13 @@ class GameTest extends TestCase
         $this->assertSame(7, $attempt->fresh()->correct_count);
     }
 
-    public function test_start_rejects_missing_player_profile_fields(): void
+    public function test_start_rejects_a_missing_level_id(): void
     {
         $response = $this->from(route('games.index'))
             ->post(route('games.attempts.store'), []);
 
         $response->assertRedirect(route('games.index'))
-            ->assertSessionHasErrors(['username', 'avatar', 'game_level_id']);
+            ->assertSessionHasErrors(['game_level_id']);
         $this->assertDatabaseCount('game_attempts', 0);
     }
 
@@ -322,6 +351,119 @@ class GameTest extends TestCase
         $this->assertModelExists($activeAttempt);
     }
 
+    public function test_admin_can_manage_player_profiles_and_view_game_progress(): void
+    {
+        config()->set('clinicore.filament_admin_email', 'admin@example.test');
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+        $player = User::factory()->create(['username' => 'progress_player']);
+        $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
+        GameAttempt::factory()->for($level)->for($player)->create([
+            'completed_at' => now(),
+            'points' => 35,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('filament.admin.resources.users.index'))
+            ->assertOk();
+
+        $playerWithProgress = UserResource::getEloquentQuery()->findOrFail($player->id);
+        $this->assertSame(1, $playerWithProgress->completed_attempts_count);
+        $this->assertSame(35, $playerWithProgress->total_points);
+    }
+
+    public function test_admin_can_view_account_details_and_game_progress_by_mode_and_level(): void
+    {
+        config()->set('clinicore.filament_admin_email', 'admin@example.test');
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+        $player = User::factory()->create(['username' => 'detail_player']);
+        $quizLevel = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
+        $memoryLevel = GameLevel::query()->where('mode', 'memory')->where('level_number', 2)->firstOrFail();
+        $quizAttempt = GameAttempt::factory()->for($quizLevel)->for($player)->create([
+            'completed_at' => now(),
+            'points' => 40,
+        ]);
+        $memoryAttempt = GameAttempt::factory()->for($memoryLevel)->for($player)->create([
+            'completed_at' => null,
+            'points' => 0,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(UserResource::getUrl('view', ['record' => $player]))
+            ->assertOk()
+            ->assertSee($player->username)
+            ->assertSee($player->email)
+            ->assertSee('Ringkasan permainan');
+
+        Livewire::actingAs($admin)
+            ->test(GameAttemptsRelationManager::class, [
+                'ownerRecord' => $player,
+                'pageClass' => ViewUser::class,
+            ])
+            ->loadTable()
+            ->assertSee('Progress permainan per mode dan level')
+            ->assertCanSeeTableRecords([$quizAttempt, $memoryAttempt])
+            ->assertSee('Kuis')
+            ->assertSee('Memory Card')
+            ->assertSee('Selesai')
+            ->assertSee('Belum selesai');
+    }
+
+    public function test_player_cannot_access_admin_account_management(): void
+    {
+        config()->set('clinicore.filament_admin_email', 'admin@example.test');
+
+        $this->get(route('filament.admin.resources.users.index'))->assertForbidden();
+    }
+
+    public function test_admin_can_update_a_player_username_and_profile(): void
+    {
+        config()->set('clinicore.filament_admin_email', 'admin@example.test');
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+        $player = User::factory()->create(['username' => 'before_update']);
+
+        Livewire::actingAs($admin)
+            ->test(EditUser::class, ['record' => $player->getRouteKey()])
+            ->fillForm([
+                'username' => 'after_update',
+                'email' => $player->email,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('after_update', $player->fresh()->username);
+    }
+
+    public function test_admin_dashboard_displays_traffic_analytics(): void
+    {
+        config()->set('clinicore.filament_admin_email', 'admin@example.test');
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('app.filament.widgets.traffic-overview')
+            ->assertSee('app.filament.widgets.game-traffic-chart');
+    }
+
+    public function test_admin_traffic_overview_shows_account_and_player_activity_metrics(): void
+    {
+        $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
+        GameAttempt::factory()->for($level)->for($this->player)->create([
+            'started_at' => today()->startOfDay(),
+        ]);
+
+        Livewire::test(TrafficOverview::class)
+            ->assertSee('Total akun')
+            ->assertSee('Permainan hari ini')
+            ->assertSee('Pemain aktif 7 hari');
+    }
+
+    public function test_admin_game_traffic_chart_renders_recent_game_activity(): void
+    {
+        Livewire::test(GameTrafficChart::class)
+            ->assertSee('Aktivitas permainan (7 hari)');
+    }
+
     public function test_admin_can_add_questions_after_the_first_five(): void
     {
         config()->set('clinicore.filament_admin_email', 'admin@example.test');
@@ -353,7 +495,7 @@ class GameTest extends TestCase
         $this->assertSame(6, $level->questions()->count());
     }
 
-    public function test_guest_can_play_and_receive_server_scored_results(): void
+    public function test_player_can_play_and_receive_server_scored_results(): void
     {
         $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
         $this->createFiveQuestions($level);
@@ -368,7 +510,9 @@ class GameTest extends TestCase
         $attempt = GameAttempt::query()->firstOrFail();
 
         $this->assertModelExists($attempt);
-        $startResponse->assertSessionHas('game_player_token', $attempt->player_token);
+        $this->assertSame($this->player->id, $attempt->user_id);
+        $this->assertSame($this->player->username, $attempt->username);
+        $this->assertNull(session('game_player_token'));
 
         $this->get(route('games.attempts.show', $attempt))
             ->assertOk()
@@ -391,7 +535,7 @@ class GameTest extends TestCase
 
         $attempt->refresh();
 
-        $this->assertSame(18, $attempt->points);
+        $this->assertSame(16, $attempt->points);
         $this->assertSame(2, $attempt->correct_count);
         $this->assertSame(1, $attempt->wrong_count);
         $this->assertSame(2, $attempt->unanswered_count);
@@ -401,7 +545,8 @@ class GameTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Games/Result')
-                ->where('result.points', 18)
+                ->where('result.username', $this->player->username)
+                ->where('result.points', 16)
                 ->where('result.correct_count', 2));
     }
 
@@ -436,7 +581,7 @@ class GameTest extends TestCase
             ]);
     }
 
-    public function test_quiz_answer_check_requires_the_temporary_player_session(): void
+    public function test_quiz_answer_check_rejects_another_players_attempt(): void
     {
         $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
         $this->createFiveQuestions($level);
@@ -447,7 +592,7 @@ class GameTest extends TestCase
             'game_level_id' => $level->id,
         ]);
         $attempt = GameAttempt::query()->firstOrFail();
-        $this->flushSession();
+        $this->actingAs(User::factory()->create());
 
         $this->postJson(route('games.attempts.answer', $attempt), [
             'position' => 1,
@@ -465,7 +610,7 @@ class GameTest extends TestCase
             ],
         ]);
 
-        $this->withSession(['game_player_token' => $attempt->player_token])
+        $this->actingAs($attempt->user)
             ->postJson(route('games.attempts.answer', $attempt), [
                 'position' => 1,
                 'answer' => 'femur',
@@ -475,15 +620,15 @@ class GameTest extends TestCase
                 'correct_answer' => 'FEMUR',
             ]);
 
-        $this->withSession(['game_player_token' => $attempt->player_token])
+        $this->actingAs($attempt->user)
             ->postJson(route('games.attempts.answer', $attempt), [
                 'position' => 1,
                 'answer' => 'FEMOR',
             ])->assertOk()
-                ->assertExactJson([
-                    'is_correct' => false,
-                    'correct_answer' => 'FEMUR',
-                ]);
+            ->assertExactJson([
+                'is_correct' => false,
+                'correct_answer' => 'FEMUR',
+            ]);
     }
 
     public function test_crossword_board_intersects_answers_and_scores_them_without_exposing_answers(): void
@@ -539,7 +684,7 @@ class GameTest extends TestCase
 
         $attempt->refresh();
 
-        $this->assertSame(10, $attempt->points);
+        $this->assertSame(2, $attempt->points);
         $this->assertSame(1, $attempt->correct_count);
     }
 
@@ -599,13 +744,13 @@ class GameTest extends TestCase
 
         $attempt->refresh();
 
-        $this->assertSame(0, $attempt->points);
+        $this->assertSame(-10, $attempt->points);
         $this->assertSame(0, $attempt->correct_count);
         $this->assertSame(5, $attempt->unanswered_count);
         $this->assertSame(180, $attempt->duration_seconds);
     }
 
-    public function test_attempt_cannot_be_opened_without_its_temporary_player_session(): void
+    public function test_attempt_cannot_be_opened_by_another_player(): void
     {
         $level = GameLevel::query()->where('mode', 'kuis')->where('level_number', 1)->firstOrFail();
         $this->createFiveQuestions($level);
@@ -616,7 +761,7 @@ class GameTest extends TestCase
             'game_level_id' => $level->id,
         ]);
         $attempt = GameAttempt::query()->firstOrFail();
-        $this->flushSession();
+        $this->actingAs(User::factory()->create());
 
         $this->get(route('games.attempts.show', $attempt))->assertNotFound();
     }

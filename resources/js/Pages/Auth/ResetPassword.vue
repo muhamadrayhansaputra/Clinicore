@@ -33,7 +33,13 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Reset Password" />
+        <Head title="Atur ulang password | Clinicore" />
+
+        <div class="mb-6">
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-teal-600">Keamanan akun</p>
+            <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">Buat password baru</h1>
+            <p class="mt-2 text-sm leading-6 text-slate-500">Pilih password baru untuk melindungi akun Clinicore Anda.</p>
+        </div>
 
         <form @submit.prevent="submit">
             <div>
@@ -42,11 +48,11 @@ const submit = () => {
                 <TextInput
                     id="email"
                     type="email"
-                    class="mt-1 block w-full"
+                    class="mt-2 block w-full px-4 py-3"
                     v-model="form.email"
                     required
                     autofocus
-                    autocomplete="username"
+                    autocomplete="email"
                 />
 
                 <InputError class="mt-2" :message="form.errors.email" />
@@ -58,7 +64,7 @@ const submit = () => {
                 <TextInput
                     id="password"
                     type="password"
-                    class="mt-1 block w-full"
+                    class="mt-2 block w-full px-4 py-3"
                     v-model="form.password"
                     required
                     autocomplete="new-password"
@@ -76,7 +82,7 @@ const submit = () => {
                 <TextInput
                     id="password_confirmation"
                     type="password"
-                    class="mt-1 block w-full"
+                    class="mt-2 block w-full px-4 py-3"
                     v-model="form.password_confirmation"
                     required
                     autocomplete="new-password"
@@ -88,12 +94,9 @@ const submit = () => {
                 />
             </div>
 
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Reset Password
+            <div class="mt-6">
+                <PrimaryButton class="w-full justify-center" :disabled="form.processing">
+                    {{ form.processing ? 'Menyimpan…' : 'Simpan password baru' }}
                 </PrimaryButton>
             </div>
         </form>

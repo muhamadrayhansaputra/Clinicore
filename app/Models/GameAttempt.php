@@ -13,7 +13,7 @@ class GameAttempt extends Model
     use HasFactory;
 
     protected $fillable = [
-        'player_token',
+        'user_id',
         'username',
         'avatar',
         'game_level_id',
@@ -44,5 +44,10 @@ class GameAttempt extends Model
     public function gameLevel(): BelongsTo
     {
         return $this->belongsTo(GameLevel::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

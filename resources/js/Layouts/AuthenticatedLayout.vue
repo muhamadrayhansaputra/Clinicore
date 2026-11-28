@@ -12,9 +12,9 @@ const showingNavigationDropdown = ref(false);
 
 <template>
     <div>
-        <div class="min-h-screen bg-gray-100">
+        <div class="min-h-screen bg-[#FBF8F3] text-[#2B241E] selection:bg-[#E07A6B]/20 selection:text-[#2B241E]">
             <nav
-                class="border-b border-gray-100 bg-white"
+                class="sticky top-0 z-50 border-b border-[#EAE2D6] bg-[#FBF8F3]/85 backdrop-blur-md"
             >
                 <!-- Primary Navigation Menu -->
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -24,7 +24,7 @@ const showingNavigationDropdown = ref(false);
                             <div class="flex shrink-0 items-center">
                                 <Link :href="route('dashboard')">
                                     <ApplicationLogo
-                                        class="block h-9 w-auto fill-current text-gray-800"
+                                        class="block h-9 w-auto fill-current text-[#2B241E]"
                                     />
                                 </Link>
                             </div>
@@ -36,6 +36,7 @@ const showingNavigationDropdown = ref(false);
                                 <NavLink
                                     :href="route('dashboard')"
                                     :active="route().current('dashboard')"
+                                    class="!border-[#E07A6B] !text-[#2B241E]"
                                 >
                                     Dashboard
                                 </NavLink>
@@ -47,15 +48,15 @@ const showingNavigationDropdown = ref(false);
                             <div class="relative ms-3">
                                 <Dropdown align="right" width="48">
                                     <template #trigger>
-                                        <span class="inline-flex rounded-md">
+                                        <span class="inline-flex rounded-full">
                                             <button
                                                 type="button"
-                                                class="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none"
+                                                class="inline-flex items-center rounded-full border border-[#EAE2D6] bg-[#FFFDFB] px-3.5 py-2 text-sm font-medium leading-4 text-[#52483F] transition duration-150 ease-in-out hover:border-[#ECCDC4] hover:text-[#2B241E] focus:outline-none"
                                             >
                                                 {{ $page.props.auth.user.name }}
 
                                                 <svg
-                                                    class="-me-0.5 ms-2 h-4 w-4"
+                                                    class="-me-0.5 ms-2 h-4 w-4 text-[#8C7F72]"
                                                     xmlns="http://www.w3.org/2000/svg"
                                                     viewBox="0 0 20 20"
                                                     fill="currentColor"
@@ -73,6 +74,7 @@ const showingNavigationDropdown = ref(false);
                                     <template #content>
                                         <DropdownLink
                                             :href="route('profile.edit')"
+                                            class="!text-[#2B241E] hover:!bg-[#FDF2F0] hover:!text-[#C85A4A]"
                                         >
                                             Profile
                                         </DropdownLink>
@@ -80,6 +82,7 @@ const showingNavigationDropdown = ref(false);
                                             :href="route('logout')"
                                             method="post"
                                             as="button"
+                                            class="!text-[#6B6054] hover:!bg-[#FDF2F0] hover:!text-[#C85A4A]"
                                         >
                                             Log Out
                                         </DropdownLink>
@@ -95,7 +98,7 @@ const showingNavigationDropdown = ref(false);
                                     showingNavigationDropdown =
                                         !showingNavigationDropdown
                                 "
-                                class="inline-flex items-center justify-center rounded-md p-2 text-gray-400 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-500 focus:bg-gray-100 focus:text-gray-500 focus:outline-none"
+                                class="inline-flex items-center justify-center rounded-xl border border-[#EAE2D6] bg-[#FFFDFB] p-2 text-[#6B6054] transition duration-150 ease-in-out hover:border-[#ECCDC4] hover:bg-[#FDF2F0] hover:text-[#2B241E] focus:outline-none"
                             >
                                 <svg
                                     class="h-6 w-6"
@@ -137,12 +140,13 @@ const showingNavigationDropdown = ref(false);
                         block: showingNavigationDropdown,
                         hidden: !showingNavigationDropdown,
                     }"
-                    class="sm:hidden"
+                    class="border-t border-[#EAE2D6] bg-[#FFFDFB] sm:hidden"
                 >
                     <div class="space-y-1 pb-3 pt-2">
                         <ResponsiveNavLink
                             :href="route('dashboard')"
                             :active="route().current('dashboard')"
+                            class="!border-[#E07A6B] !bg-[#FDF2F0] !text-[#9E4234]"
                         >
                             Dashboard
                         </ResponsiveNavLink>
@@ -150,27 +154,31 @@ const showingNavigationDropdown = ref(false);
 
                     <!-- Responsive Settings Options -->
                     <div
-                        class="border-t border-gray-200 pb-1 pt-4"
+                        class="border-t border-[#F2ECE2] pb-1 pt-4"
                     >
                         <div class="px-4">
                             <div
-                                class="text-base font-medium text-gray-800"
+                                class="text-base font-medium text-[#2B241E]"
                             >
                                 {{ $page.props.auth.user.name }}
                             </div>
-                            <div class="text-sm font-medium text-gray-500">
+                            <div class="text-sm font-medium text-[#7A6F64]">
                                 {{ $page.props.auth.user.email }}
                             </div>
                         </div>
 
                         <div class="mt-3 space-y-1">
-                            <ResponsiveNavLink :href="route('profile.edit')">
+                            <ResponsiveNavLink
+                                :href="route('profile.edit')"
+                                class="!text-[#52483F] hover:!bg-[#FAF6F0] hover:!text-[#2B241E]"
+                            >
                                 Profile
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"
                                 method="post"
                                 as="button"
+                                class="!text-[#C85A4A] hover:!bg-[#FDF2F0]"
                             >
                                 Log Out
                             </ResponsiveNavLink>
@@ -181,7 +189,7 @@ const showingNavigationDropdown = ref(false);
 
             <!-- Page Heading -->
             <header
-                class="bg-white shadow"
+                class="border-b border-[#EAE2D6] bg-[#FFFDFB]"
                 v-if="$slots.header"
             >
                 <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

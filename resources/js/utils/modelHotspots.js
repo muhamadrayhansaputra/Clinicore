@@ -7,6 +7,14 @@ export const getModelHotspotWorldPosition = (model, hotspot) => {
         Number(hotspot.position_z),
     )
 
+    if (! [position.x, position.y, position.z].every(Number.isFinite)) {
+        return null
+    }
+
+    if (hotspot.position_space !== 'gltf-local' && position.lengthSq() === 0) {
+        return null
+    }
+
     if (hotspot.position_space !== 'gltf-local') {
         model.updateMatrixWorld(true)
 

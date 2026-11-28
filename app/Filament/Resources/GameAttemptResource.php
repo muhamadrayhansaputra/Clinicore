@@ -9,6 +9,7 @@ use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -35,7 +36,7 @@ class GameAttemptResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with('gameLevel')
+            ->with('gameLevel', 'user')
             ->whereNotNull('completed_at');
     }
 
@@ -43,8 +44,13 @@ class GameAttemptResource extends Resource
     {
         return $table
             ->columns([
+                ImageColumn::make('user.profile_picture_path')
+                    ->label('Foto')
+                    ->disk('public')
+                    ->circular(),
                 TextColumn::make('username')
                     ->label('Pemain')
+                    ->formatStateUsing(fn (string $state, GameAttempt $record): string => $record->user?->username ?? $state)
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('gameLevel.mode')

@@ -4,8 +4,17 @@ import HotspotPositionPicker from './HotspotPositionPicker.vue'
 const mountedEditors = new Map()
 const selector = '[data-hotspot-position-picker]'
 
+const getEditorStateKey = (element) => [
+    element.dataset.modelUrl || '',
+    element.dataset.positionX || '',
+    element.dataset.positionY || '',
+    element.dataset.positionZ || '',
+    element.dataset.positionSpace || '',
+].join('|')
+
 const mountEditor = (element) => {
     const modelUrl = element.dataset.modelUrl || ''
+    const stateKey = getEditorStateKey(element)
     const currentEditor = mountedEditors.get(element)
     const root = element.querySelector('[data-hotspot-vue-root]')
 
@@ -13,7 +22,7 @@ const mountEditor = (element) => {
         return
     }
 
-    if (currentEditor?.modelUrl === modelUrl) {
+    if (currentEditor?.stateKey === stateKey) {
         return
     }
 
@@ -29,23 +38,23 @@ const mountEditor = (element) => {
         },
         positionSpace: element.dataset.positionSpace || '',
         savePosition: async (position) => {
-            const livewire = window.Livewire?.find(element.dataset.livewireId)
+            const wire = window.Livewire?.find(element.dataset.livewireId)
 
-            if (! livewire) {
+            if (! wire) {
                 throw new Error('Hotspot position could not be saved because its Livewire form is unavailable.')
             }
 
             const statePath = element.dataset.statePath.replace(/\.hotspot_picker$/, '')
 
             for (const axis of ['x', 'y', 'z']) {
-                await livewire.$wire.set(
+                await wire.set(
                     `${statePath}.position_${axis}`,
                     position[axis],
                     false,
                 )
             }
 
-            await livewire.$wire.set(
+            await wire.set(
                 `${statePath}.position_space`,
                 position.position_space,
                 false,
@@ -60,19 +69,23 @@ const mountEditor = (element) => {
     app.mount(root)
 
     const observer = new MutationObserver(() => {
-        const nextModelUrl = element.dataset.modelUrl || ''
-
-        if (nextModelUrl !== mountedEditors.get(element)?.modelUrl) {
+        if (getEditorStateKey(element) !== mountedEditors.get(element)?.stateKey) {
             mountEditor(element)
         }
     })
 
     observer.observe(element, {
         attributes: true,
-        attributeFilter: ['data-model-url', 'data-position-x', 'data-position-y', 'data-position-z'],
+        attributeFilter: [
+            'data-model-url',
+            'data-position-x',
+            'data-position-y',
+            'data-position-z',
+            'data-position-space',
+        ],
     })
 
-    mountedEditors.set(element, { app, modelUrl, observer })
+    mountedEditors.set(element, { app, stateKey, observer })
 }
 
 const mountEditors = (root = document) => {

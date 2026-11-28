@@ -9,11 +9,12 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'username', 'email', 'password', 'profile_picture_path'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -26,8 +27,12 @@ class User extends Authenticatable implements FilamentUser
 
         return $panel->getId() === 'admin'
             && $adminEmail !== ''
-            && Str::lower($this->email) === $adminEmail
-            && $this->hasVerifiedEmail();
+            && Str::lower($this->email) === $adminEmail;
+    }
+
+    public function gameAttempts(): HasMany
+    {
+        return $this->hasMany(GameAttempt::class);
     }
 
     /**

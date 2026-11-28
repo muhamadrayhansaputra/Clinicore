@@ -5,15 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\GameAttempt;
 use App\Models\GameLevel;
 use App\Models\GameQuestion;
+use App\Models\User;
 use App\Support\CrosswordGenerator;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Carbon\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,17 +23,15 @@ class GameController extends Controller
 {
     private const MODES = ['kuis', 'tts', 'memory'];
 
-    private const AVATARS = ['avatar_1', 'avatar_2', 'avatar_3', 'avatar_4'];
-
     public function index(Request $request): Response
     {
         $completedLevelKeys = collect();
-        $playerToken = $request->session()->get('game_player_token');
+        $user = $request->user();
 
-        if (is_string($playerToken)) {
+        if ($user instanceof User) {
             $completedLevelKeys = GameAttempt::query()
                 ->with('gameLevel')
-                ->where('player_token', $playerToken)
+                ->whereBelongsTo($user)
                 ->whereNotNull('completed_at')
                 ->get()
                 ->map(fn (GameAttempt $attempt): string => $attempt->gameLevel->mode.':'.$attempt->gameLevel->level_number)
@@ -61,9 +61,10 @@ class GameController extends Controller
 
     public function storeAttempt(Request $request, CrosswordGenerator $crosswordGenerator): RedirectResponse
     {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
         $validated = $request->validate([
-            'username' => ['required', 'string', 'min:2', 'max:32'],
-            'avatar' => ['required', 'string', 'in:'.implode(',', self::AVATARS)],
             'game_level_id' => ['required', 'integer', 'exists:game_levels,id'],
         ]);
 
@@ -93,16 +94,9 @@ class GameController extends Controller
             }
         }
 
-        $playerToken = $request->session()->get('game_player_token');
-
-        if (! is_string($playerToken)) {
-            $playerToken = (string) Str::uuid();
-            $request->session()->put('game_player_token', $playerToken);
-        }
-
         if ($gameLevel->level_number > 1) {
             $previousLevelCompleted = GameAttempt::query()
-                ->where('player_token', $playerToken)
+                ->whereBelongsTo($user)
                 ->whereNotNull('completed_at')
                 ->whereHas('gameLevel', function (Builder $query) use ($gameLevel): void {
                     $query->where('mode', $gameLevel->mode)
@@ -120,9 +114,9 @@ class GameController extends Controller
         }
 
         $attempt = GameAttempt::query()->create([
-            'player_token' => $playerToken,
-            'username' => $validated['username'],
-            'avatar' => $validated['avatar'],
+            'user_id' => $user->id,
+            'username' => $user->username,
+            'avatar' => 'avatar_1',
             'game_level_id' => $gameLevel->id,
             'time_limit_seconds' => $gameLevel->time_limit_seconds,
             'questions_snapshot' => $questions->map(fn (GameQuestion $question): array => [
@@ -157,9 +151,15 @@ class GameController extends Controller
             return redirect()->route('games.attempts.result', $attempt);
         }
 
-        $attempt->load('gameLevel');
+        $attempt->load('gameLevel', 'user');
 
         return Inertia::render('Games/Play', [
+            'player' => [
+                'username' => $attempt->user->username,
+                'profile_picture_url' => $attempt->user->profile_picture_path
+                    ? Storage::disk('public')->url($attempt->user->profile_picture_path)
+                    : null,
+            ],
             'attempt' => [
                 'id' => $attempt->id,
                 'mode' => $attempt->gameLevel->mode,
@@ -292,7 +292,7 @@ class GameController extends Controller
                 'results' => $results,
                 'completed_at' => now(),
                 'duration_seconds' => min($elapsedSeconds, $timeLimit),
-                'points' => ($correctCount * 10) - ($wrongCount * 2),
+                'points' => ($correctCount * 10) - ($unansweredCount * 2),
                 'correct_count' => $correctCount,
                 'wrong_count' => $wrongCount,
                 'unanswered_count' => $unansweredCount,
@@ -310,12 +310,14 @@ class GameController extends Controller
             return redirect()->route('games.attempts.show', $attempt);
         }
 
-        $attempt->load('gameLevel');
+        $attempt->load('gameLevel', 'user');
 
         return Inertia::render('Games/Result', [
             'result' => [
-                'username' => $attempt->username,
-                'avatar' => $attempt->avatar,
+                'username' => $attempt->user?->username ?? $attempt->username,
+                'profile_picture_url' => $attempt->user?->profile_picture_path
+                    ? Storage::disk('public')->url($attempt->user->profile_picture_path)
+                    : null,
                 'mode' => $attempt->gameLevel->mode,
                 'level' => $attempt->gameLevel->level_number,
                 'points' => $attempt->points,
@@ -339,7 +341,7 @@ class GameController extends Controller
         $weekStartedAt = now()->startOfWeek(Carbon::MONDAY);
 
         $attempts = GameAttempt::query()
-            ->with('gameLevel')
+            ->with('gameLevel', 'user')
             ->whereNotNull('completed_at')
             ->where('completed_at', '>=', $weekStartedAt)
             ->whereHas('gameLevel', function (Builder $query) use ($mode, $levelNumber): void {
@@ -355,8 +357,10 @@ class GameController extends Controller
             ->limit(50)
             ->get()
             ->map(fn (GameAttempt $attempt): array => [
-                'username' => $attempt->username,
-                'avatar' => $attempt->avatar,
+                'username' => $attempt->user?->username ?? $attempt->username,
+                'profile_picture_url' => $attempt->user?->profile_picture_path
+                    ? Storage::disk('public')->url($attempt->user->profile_picture_path)
+                    : null,
                 'level' => $attempt->gameLevel->level_number,
                 'points' => $attempt->points,
                 'duration_seconds' => $attempt->duration_seconds,
@@ -372,8 +376,10 @@ class GameController extends Controller
 
     private function ensureAttemptBelongsToPlayer(Request $request, GameAttempt $attempt): void
     {
+        $user = $request->user();
+
         abort_unless(
-            $request->session()->get('game_player_token') === $attempt->player_token,
+            $user instanceof User && $attempt->user_id === $user->id,
             404,
         );
     }

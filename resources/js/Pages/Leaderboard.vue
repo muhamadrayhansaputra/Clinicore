@@ -23,13 +23,6 @@ const modes = [
   { id: 'memory', name: 'Memory Card' },
 ]
 
-const avatarIcons = {
-  avatar_1: '👨‍⚕️',
-  avatar_2: '👩‍⚕️',
-  avatar_3: '🫀',
-  avatar_4: '🧠',
-}
-
 function leaderboardUrl(mode, level = null) {
   const query = new URLSearchParams({ mode })
 
@@ -49,68 +42,344 @@ function formatDuration(seconds) {
   <Head title="Papan Peringkat | Clinicore" />
 
   <App>
-    <main class="mx-auto max-w-5xl px-5 py-10 sm:px-6 sm:py-14">
-      <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span class="text-xs font-bold tracking-widest text-teal-700">LEADERBOARD</span>
-          <h1 class="mt-2 text-3xl font-extrabold text-slate-900 sm:text-4xl">Papan Peringkat</h1>
-          <p class="mt-2 text-sm text-slate-500">Peringkat mingguan berdasarkan PTS tertinggi, lalu waktu tercepat. Direset setiap Senin.</p>
-        </div>
-        <Link href="/games" class="rounded-xl bg-teal-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-teal-700">Mulai bermain</Link>
-      </header>
+    <div
+      class="min-h-[calc(100vh-73px)] bg-[#FBF8F3] text-[#2B241E] selection:bg-[#E07A6B]/20 selection:text-[#2B241E]"
+      style="font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;"
+    >
+      <main class="mx-auto max-w-5xl px-5 py-10 sm:px-6 sm:py-14">
+        
+        <!-- Header Editorial -->
+        <header class="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#EAE2D6] pb-6">
+          <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A8C7E]">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#E07A6B]" />
+              <span>Leaderboard Akademik</span>
+            </div>
+            <h1
+              class="mt-2 text-3xl font-normal tracking-tight text-[#2B241E] sm:text-4xl"
+              style="font-family: 'Playfair Display', 'Georgia', serif;"
+            >
+              Papan Peringkat
+            </h1>
+            <p class="mt-2 text-sm text-[#7A6F64]">
+              Peringkat mingguan berdasarkan PTS tertinggi, lalu waktu tercepat. Direset setiap Senin.
+            </p>
+          </div>
 
-      <nav class="flex flex-wrap gap-2" aria-label="Filter mode permainan">
-        <Link
-          v-for="gameMode in modes"
-          :key="gameMode.id"
-          :href="leaderboardUrl(gameMode.id, mode === gameMode.id ? level : null)"
-          :class="['rounded-full px-4 py-2 text-sm font-bold transition', mode === gameMode.id ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-300']"
-        >
-          {{ gameMode.name }}
-        </Link>
-      </nav>
-
-      <div class="mt-4 flex flex-wrap gap-2" aria-label="Filter level">
-        <Link
-          :href="leaderboardUrl(mode)"
-          :class="['rounded-full px-3 py-1.5 text-xs font-bold transition', !level ? 'bg-teal-600 text-white' : 'border border-slate-200 bg-white text-slate-600']"
-        >
-          Semua level
-        </Link>
-        <Link
-          v-for="levelNumber in 6"
-          :key="levelNumber"
-          :href="leaderboardUrl(mode, levelNumber)"
-          :class="['rounded-full px-3 py-1.5 text-xs font-bold transition', Number(level) === levelNumber ? 'bg-teal-600 text-white' : 'border border-slate-200 bg-white text-slate-600']"
-        >
-          Level {{ levelNumber }}
-        </Link>
-      </div>
-
-      <section class="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div v-if="leaderboard.length" class="divide-y divide-slate-100">
-          <article
-            v-for="(player, index) in leaderboard"
-            :key="`${player.username}-${player.completed_at}-${index}`"
-            class="flex items-center gap-4 px-5 py-4 sm:px-7"
+          <Link
+            href="/games"
+            class="rounded-full bg-[#2B241E] px-6 py-3 text-sm font-semibold text-[#FFFDFB] shadow-[0_6px_16px_rgba(43,36,30,0.1)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#C85A4A]"
           >
-            <span :class="['flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold', index === 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600']">{{ index + 1 }}</span>
-            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-50 text-2xl">{{ avatarIcons[player.avatar] }}</span>
-            <div class="min-w-0 flex-1">
-              <h2 class="truncate font-bold text-slate-900">{{ player.username }}</h2>
-              <p class="mt-1 text-xs text-slate-500">Level {{ player.level }} · {{ player.completed_at }}</p>
+            Mulai Bermain &rarr;
+          </Link>
+        </header>
+
+        <!-- Panel Kontrol Filter Terpadu -->
+        <section class="mb-9 rounded-[24px] border border-[#EAE2D6] bg-[#FFFDFB] p-4 shadow-[0_4px_20px_rgba(43,36,30,0.02)] sm:p-5">
+          <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <!-- Filter Mode Permainan -->
+            <div>
+              <span class="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A8C7E]">
+                Mode Evaluasi
+              </span>
+              <nav class="flex flex-wrap gap-2" aria-label="Filter mode permainan">
+                <Link
+                  v-for="gameMode in modes"
+                  :key="gameMode.id"
+                  :href="leaderboardUrl(gameMode.id, mode === gameMode.id ? level : null)"
+                  :class="[
+                    'rounded-full border px-4 py-1.5 text-xs font-semibold transition-all duration-200 sm:text-sm',
+                    mode === gameMode.id
+                      ? 'border-[#2B241E] bg-[#2B241E] text-[#FFFDFB] shadow-2xs'
+                      : 'border-[#E5DDD0] bg-[#FAF6F0]/60 text-[#6B6054] hover:border-[#ECCDC4] hover:bg-[#FDF7F5] hover:text-[#2B241E]'
+                  ]"
+                >
+                  {{ gameMode.name }}
+                </Link>
+              </nav>
             </div>
-            <div class="text-right">
-              <strong class="block text-lg text-teal-700">{{ player.points }} PTS</strong>
-              <span class="text-xs font-semibold text-slate-500">{{ formatDuration(player.duration_seconds) }}</span>
+
+            <!-- Filter Level -->
+            <div>
+              <span class="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A8C7E] md:text-right">
+                Tingkat Kesulitan
+              </span>
+              <div class="flex flex-wrap gap-1.5" aria-label="Filter level">
+                <Link
+                  :href="leaderboardUrl(mode)"
+                  :class="[
+                    'rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200',
+                    !level
+                      ? 'border-[#ECCDC4] bg-[#FDF2F0] text-[#9E4234] shadow-2xs'
+                      : 'border-[#EAE2D6] bg-[#FFFDFB] text-[#7A6F64] hover:border-[#DFD5C7] hover:text-[#2B241E]'
+                  ]"
+                >
+                  Semua
+                </Link>
+                <Link
+                  v-for="levelNumber in 6"
+                  :key="levelNumber"
+                  :href="leaderboardUrl(mode, levelNumber)"
+                  :class="[
+                    'rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200',
+                    Number(level) === levelNumber
+                      ? 'border-[#ECCDC4] bg-[#FDF2F0] text-[#9E4234] shadow-2xs'
+                      : 'border-[#EAE2D6] bg-[#FFFDFB] text-[#7A6F64] hover:border-[#DFD5C7] hover:text-[#2B241E]'
+                  ]"
+                >
+                  Lv. {{ levelNumber }}
+                </Link>
+              </div>
             </div>
-          </article>
-        </div>
-        <div v-else class="px-6 py-16 text-center">
-          <p class="text-lg font-bold text-slate-800">Belum ada hasil untuk filter ini.</p>
-          <p class="mt-2 text-sm text-slate-500">Selesaikan level untuk menjadi pemain pertama di papan peringkat.</p>
-        </div>
-      </section>
-    </main>
+          </div>
+        </section>
+
+        <!-- Konten Utama Peringkat -->
+        <template v-if="leaderboard.length">
+          
+          <!-- Podium Top 3 (Honor Roll Cards) -->
+          <section aria-label="Tiga Peringkat Teratas" class="mb-8 grid grid-cols-1 items-end gap-4 md:grid-cols-3">
+            
+            <!-- Peringkat #2 (Kiri pada Desktop, Urutan 2 pada Mobile) -->
+            <article
+              v-if="leaderboard[1]"
+              class="order-2 flex flex-col items-center rounded-[28px] border border-[#DFD8CE] bg-[#FFFDFB] p-6 text-center shadow-[0_4px_20px_rgba(43,36,30,0.03)] transition-transform duration-200 hover:-translate-y-1 md:order-1"
+            >
+              <span
+                class="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DFD8CE] bg-[#F3EFEA] text-xs font-bold text-[#5C5349]"
+                style="font-family: 'Playfair Display', 'Georgia', serif;"
+              >
+                #2
+              </span>
+
+              <div class="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-[#CFC6BA] bg-[#FAF6F0] p-1">
+                <img
+                  v-if="leaderboard[1].profile_picture_url"
+                  :src="leaderboard[1].profile_picture_url"
+                  :alt="`Foto profil ${leaderboard[1].username}`"
+                  class="h-full w-full rounded-full object-cover"
+                >
+                <span
+                  v-else
+                  class="flex h-full w-full items-center justify-center rounded-full bg-[#F3EFEA] text-xl font-medium text-[#5C5349]"
+                  style="font-family: 'Playfair Display', 'Georgia', serif;"
+                >
+                  {{ leaderboard[1].username.charAt(0).toUpperCase() }}
+                </span>
+              </div>
+
+              <h2
+                class="w-full truncate text-lg font-medium text-[#2B241E]"
+                style="font-family: 'Playfair Display', 'Georgia', serif;"
+              >
+                {{ leaderboard[1].username }}
+              </h2>
+              <p class="mt-0.5 text-xs text-[#8C7F72]">
+                Level {{ leaderboard[1].level }}
+              </p>
+
+              <div class="mt-4 w-full rounded-2xl border border-[#EFE8DD] bg-[#FAF6F0]/80 px-3 py-2.5">
+                <strong
+                  class="block text-lg font-semibold text-[#2B241E]"
+                  style="font-family: 'Playfair Display', 'Georgia', serif;"
+                >
+                  {{ leaderboard[1].points }} PTS
+                </strong>
+                <span class="text-[11px] font-medium text-[#7A6F64]">
+                  {{ formatDuration(leaderboard[1].duration_seconds) }}
+                </span>
+              </div>
+            </article>
+
+            <!-- Peringkat #1 (Tengah & Lebih Tinggi pada Desktop, Urutan 1 pada Mobile) -->
+            <article
+              v-if="leaderboard[0]"
+              class="order-1 flex flex-col items-center rounded-[28px] border border-[#E8DFB5] bg-gradient-to-b from-[#FCF9EE] to-[#FFFDFB] p-7 text-center shadow-[0_10px_30px_rgba(143,115,24,0.08)] transition-transform duration-200 hover:-translate-y-1 md:order-2 md:pb-8 md:pt-8"
+            >
+              <span class="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#E8DFB5] bg-[#FCF5C7] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8F7318]">
+                <span>✦</span> Peringkat #1
+              </span>
+
+              <div class="mb-3.5 flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#D4B85A] bg-[#FFFDFB] p-1 shadow-xs">
+                <img
+                  v-if="leaderboard[0].profile_picture_url"
+                  :src="leaderboard[0].profile_picture_url"
+                  :alt="`Foto profil ${leaderboard[0].username}`"
+                  class="h-full w-full rounded-full object-cover"
+                >
+                <span
+                  v-else
+                  class="flex h-full w-full items-center justify-center rounded-full bg-[#FCF5C7] text-2xl font-medium text-[#8F7318]"
+                  style="font-family: 'Playfair Display', 'Georgia', serif;"
+                >
+                  {{ leaderboard[0].username.charAt(0).toUpperCase() }}
+                </span>
+              </div>
+
+              <h2
+                class="w-full truncate text-xl font-medium text-[#2B241E]"
+                style="font-family: 'Playfair Display', 'Georgia', serif;"
+              >
+                {{ leaderboard[0].username }}
+              </h2>
+              <p class="mt-0.5 text-xs text-[#8C7F72]">
+                Level {{ leaderboard[0].level }} &middot; {{ leaderboard[0].completed_at }}
+              </p>
+
+              <div class="mt-4 w-full rounded-2xl border border-[#E8DFB5] bg-[#FCF5C7]/60 px-4 py-3">
+                <strong
+                  class="block text-xl font-semibold text-[#8F7318]"
+                  style="font-family: 'Playfair Display', 'Georgia', serif;"
+                >
+                  {{ leaderboard[0].points }} PTS
+                </strong>
+                <span class="text-xs font-medium text-[#6E5C23]">
+                  {{ formatDuration(leaderboard[0].duration_seconds) }}
+                </span>
+              </div>
+            </article>
+
+            <!-- Peringkat #3 (Kanan pada Desktop, Urutan 3 pada Mobile) -->
+            <article
+              v-if="leaderboard[2]"
+              class="order-3 flex flex-col items-center rounded-[28px] border border-[#ECCDC4] bg-[#FFFDFB] p-6 text-center shadow-[0_4px_20px_rgba(43,36,30,0.03)] transition-transform duration-200 hover:-translate-y-1 md:order-3"
+            >
+              <span
+                class="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ECCDC4] bg-[#FDF2F0] text-xs font-bold text-[#B55445]"
+                style="font-family: 'Playfair Display', 'Georgia', serif;"
+              >
+                #3
+              </span>
+
+              <div class="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-[#E0A396] bg-[#FAF6F0] p-1">
+                <img
+                  v-if="leaderboard[2].profile_picture_url"
+                  :src="leaderboard[2].profile_picture_url"
+                  :alt="`Foto profil ${leaderboard[2].username}`"
+                  class="h-full w-full rounded-full object-cover"
+                >
+                <span
+                  v-else
+                  class="flex h-full w-full items-center justify-center rounded-full bg-[#FDF2F0] text-xl font-medium text-[#B55445]"
+                  style="font-family: 'Playfair Display', 'Georgia', serif;"
+                >
+                  {{ leaderboard[2].username.charAt(0).toUpperCase() }}
+                </span>
+              </div>
+
+              <h2
+                class="w-full truncate text-lg font-medium text-[#2B241E]"
+                style="font-family: 'Playfair Display', 'Georgia', serif;"
+              >
+                {{ leaderboard[2].username }}
+              </h2>
+              <p class="mt-0.5 text-xs text-[#8C7F72]">
+                Level {{ leaderboard[2].level }}
+              </p>
+
+              <div class="mt-4 w-full rounded-2xl border border-[#F3E2DD] bg-[#FDF7F5] px-3 py-2.5">
+                <strong
+                  class="block text-lg font-semibold text-[#C85A4A]"
+                  style="font-family: 'Playfair Display', 'Georgia', serif;"
+                >
+                  {{ leaderboard[2].points }} PTS
+                </strong>
+                <span class="text-[11px] font-medium text-[#8C5B52]">
+                  {{ formatDuration(leaderboard[2].duration_seconds) }}
+                </span>
+              </div>
+            </article>
+
+          </section>
+
+          <!-- Daftar Peringkat Lanjutan (#4 dan seterusnya) -->
+          <section
+            v-if="leaderboard.length > 3"
+            class="overflow-hidden rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] shadow-[0_4px_24px_rgba(43,36,30,0.03)]"
+          >
+            <div class="border-b border-[#F2ECE2] bg-[#FAF6F0]/70 px-6 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A8C7E]">
+              Peringkat Selanjutnya
+            </div>
+
+            <div class="divide-y divide-[#F2ECE2]">
+              <article
+                v-for="(player, idx) in leaderboard.slice(3)"
+                :key="`${player.username}-${player.completed_at}-${idx + 3}`"
+                class="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-[#FAF6F0]/70 sm:px-7"
+              >
+                <!-- Nomor Peringkat (#4 dst) -->
+                <span
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#EFE8DD] bg-[#FAF6F0] text-sm font-semibold text-[#8C7F72]"
+                  style="font-family: 'Playfair Display', 'Georgia', serif;"
+                >
+                  {{ idx + 4 }}
+                </span>
+
+                <!-- Avatar dengan Bingkai Lingkaran Ganda -->
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DFD5C7] p-0.5">
+                  <img
+                    v-if="player.profile_picture_url"
+                    :src="player.profile_picture_url"
+                    :alt="`Foto profil ${player.username}`"
+                    class="h-full w-full rounded-full object-cover"
+                  >
+                  <span
+                    v-else
+                    class="flex h-full w-full items-center justify-center rounded-full bg-[#FDF2F0] text-sm font-bold text-[#C85A4A]"
+                    style="font-family: 'Playfair Display', 'Georgia', serif;"
+                  >
+                    {{ player.username.charAt(0).toUpperCase() }}
+                  </span>
+                </div>
+
+                <!-- Info Pemain -->
+                <div class="min-w-0 flex-1">
+                  <h3
+                    class="truncate text-base font-medium text-[#2B241E]"
+                    style="font-family: 'Playfair Display', 'Georgia', serif;"
+                  >
+                    {{ player.username }}
+                  </h3>
+                  <p class="mt-0.5 text-xs text-[#8C7F72]">
+                    Level {{ player.level }} &middot; {{ player.completed_at }}
+                  </p>
+                </div>
+
+                <!-- Poin & Durasi Waktu -->
+                <div class="text-right">
+                  <strong
+                    class="block text-base font-semibold text-[#2B241E] sm:text-lg"
+                    style="font-family: 'Playfair Display', 'Georgia', serif;"
+                  >
+                    {{ player.points }} PTS
+                  </strong>
+                  <span class="mt-0.5 inline-block rounded-full bg-[#FAF6F0] px-2.5 py-0.5 text-[11px] font-medium text-[#7A6F64]">
+                    {{ formatDuration(player.duration_seconds) }}
+                  </span>
+                </div>
+              </article>
+            </div>
+          </section>
+
+        </template>
+
+        <!-- State Kosong -->
+        <section
+          v-else
+          class="overflow-hidden rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] px-6 py-16 text-center shadow-[0_4px_24px_rgba(43,36,30,0.03)]"
+        >
+          <p
+            class="text-xl font-medium text-[#2B241E]"
+            style="font-family: 'Playfair Display', 'Georgia', serif;"
+          >
+            Belum ada hasil untuk filter ini.
+          </p>
+          <p class="mx-auto mt-2 max-w-md text-sm text-[#8C7F72]">
+            Selesaikan level untuk menjadi pemain pertama yang tercatat di papan peringkat minggu ini.
+          </p>
+        </section>
+
+      </main>
+    </div>
   </App>
 </template>

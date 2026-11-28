@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -28,7 +30,7 @@ class ProfileTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
-                'name' => 'Test User',
+                'username' => 'Test_User',
                 'email' => 'test@example.com',
             ]);
 
@@ -38,7 +40,8 @@ class ProfileTest extends TestCase
 
         $user->refresh();
 
-        $this->assertSame('Test User', $user->name);
+        $this->assertSame('test_user', $user->username);
+        $this->assertSame('test_user', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
     }
@@ -50,7 +53,7 @@ class ProfileTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
-                'name' => 'Test User',
+                'username' => $user->username,
                 'email' => $user->email,
             ]);
 
@@ -59,6 +62,22 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->refresh()->email_verified_at);
+    }
+
+    public function test_profile_picture_can_be_updated(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/profile', [
+            '_method' => 'patch',
+            'username' => $user->username,
+            'email' => $user->email,
+            'profile_picture' => UploadedFile::fake()->image('profile.png'),
+        ])->assertRedirect('/profile');
+
+        $this->assertNotNull($user->fresh()->profile_picture_path);
+        Storage::disk('public')->assertExists($user->fresh()->profile_picture_path);
     }
 
     public function test_user_can_delete_their_account(): void

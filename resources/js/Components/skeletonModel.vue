@@ -31,7 +31,9 @@ const placedHotspots = computed(() => {
     const bounds = new THREE.Box3().setFromObject(model)
 
     return props.hotspots.filter((hotspot) => {
-        return bounds.containsPoint(getModelHotspotWorldPosition(model, hotspot))
+        const position = getModelHotspotWorldPosition(model, hotspot)
+
+        return position !== null && bounds.containsPoint(position)
     })
 })
 const unplacedHotspotsCount = computed(() => props.hotspots.length - placedHotspots.value.length)

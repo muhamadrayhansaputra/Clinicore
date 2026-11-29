@@ -16,7 +16,15 @@ class GameLevel extends Model
         'mode',
         'level_number',
         'time_limit_seconds',
+        'minimum_points_to_unlock',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'minimum_points_to_unlock' => 'integer',
+        ];
+    }
 
     public function questions(): HasMany
     {

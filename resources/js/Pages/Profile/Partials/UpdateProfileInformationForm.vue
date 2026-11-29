@@ -17,7 +17,7 @@ defineProps({
 const user = usePage().props.auth.user;
 
 const form = useForm({
-    username: user.username,
+    username: user.username ?? '',
     email: user.email,
     profile_picture: null,
 });

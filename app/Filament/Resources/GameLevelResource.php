@@ -43,6 +43,12 @@ class GameLevelResource extends Resource
                     ->required()
                     ->minValue(15)
                     ->maxValue(3600),
+                TextInput::make('minimum_points_to_unlock')
+                    ->label('Minimum PTS untuk membuka level')
+                    ->numeric()
+                    ->rules(['integer'])
+                    ->required()
+                    ->minValue(0),
             ]);
     }
 
@@ -59,6 +65,9 @@ class GameLevelResource extends Resource
                 TextColumn::make('time_limit_seconds')
                     ->label('Batas waktu')
                     ->suffix(' detik')
+                    ->sortable(),
+                TextColumn::make('minimum_points_to_unlock')
+                    ->label('Minimum PTS')
                     ->sortable(),
                 TextColumn::make('questions_count')
                     ->counts('questions')

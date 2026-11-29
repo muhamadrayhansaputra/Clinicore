@@ -25,17 +25,17 @@ class GameController extends Controller
 
     public function index(Request $request): Response
     {
-        $completedLevelKeys = collect();
-        $user = $request->user();
+        $bestPointsByLevel = collect();
+        $user = $request->user('web');
 
         if ($user instanceof User) {
-            $completedLevelKeys = GameAttempt::query()
+            $bestPointsByLevel = GameAttempt::query()
                 ->with('gameLevel')
                 ->whereBelongsTo($user)
                 ->whereNotNull('completed_at')
                 ->get()
-                ->map(fn (GameAttempt $attempt): string => $attempt->gameLevel->mode.':'.$attempt->gameLevel->level_number)
-                ->flip();
+                ->groupBy(fn (GameAttempt $attempt): string => $attempt->gameLevel->mode.':'.$attempt->gameLevel->level_number)
+                ->map(fn (Collection $attempts): int => (int) $attempts->max('points'));
         }
 
         $levels = GameLevel::query()
@@ -48,10 +48,15 @@ class GameController extends Controller
                 'id' => $level->id,
                 'level' => $level->level_number,
                 'time_limit_seconds' => $level->time_limit_seconds,
+                'minimum_points_to_unlock' => $level->minimum_points_to_unlock,
                 'question_count' => $level->questions_count,
-                'is_completed' => $completedLevelKeys->has($level->mode.':'.$level->level_number),
+                'is_completed' => $bestPointsByLevel->has($level->mode.':'.$level->level_number),
                 'is_unlocked' => $level->level_number === 1
-                    || $completedLevelKeys->has($level->mode.':'.($level->level_number - 1)),
+                    || ($bestPointsByLevel->get($level->mode.':'.($level->level_number - 1)) !== null
+                        && $bestPointsByLevel->get($level->mode.':'.($level->level_number - 1)) >= $level->minimum_points_to_unlock),
+                'previous_level_best_points' => $level->level_number > 1
+                    ? $bestPointsByLevel->get($level->mode.':'.($level->level_number - 1))
+                    : null,
             ])->values()->all());
 
         return Inertia::render('Games', [
@@ -61,7 +66,7 @@ class GameController extends Controller
 
     public function storeAttempt(Request $request, CrosswordGenerator $crosswordGenerator): RedirectResponse
     {
-        $user = $request->user();
+        $user = $request->user('web');
         abort_unless($user instanceof User, 403);
 
         $validated = $request->validate([
@@ -95,19 +100,20 @@ class GameController extends Controller
         }
 
         if ($gameLevel->level_number > 1) {
-            $previousLevelCompleted = GameAttempt::query()
+            $previousLevelQualified = GameAttempt::query()
                 ->whereBelongsTo($user)
                 ->whereNotNull('completed_at')
+                ->where('points', '>=', $gameLevel->minimum_points_to_unlock)
                 ->whereHas('gameLevel', function (Builder $query) use ($gameLevel): void {
                     $query->where('mode', $gameLevel->mode)
                         ->where('level_number', $gameLevel->level_number - 1);
                 })
                 ->exists();
 
-            if (! $previousLevelCompleted) {
+            if (! $previousLevelQualified) {
                 return back()
                     ->withErrors([
-                        'game_level_id' => 'Selesaikan level '.($gameLevel->level_number - 1).' terlebih dahulu sebelum melanjutkan.',
+                        'game_level_id' => 'Selesaikan level '.($gameLevel->level_number - 1).' dengan minimal '.$gameLevel->minimum_points_to_unlock.' PTS untuk membuka level ini.',
                     ])
                     ->withInput();
             }
@@ -321,6 +327,7 @@ class GameController extends Controller
                 'mode' => $attempt->gameLevel->mode,
                 'level' => $attempt->gameLevel->level_number,
                 'points' => $attempt->points,
+                'rating' => $attempt->rating(),
                 'duration_seconds' => $attempt->duration_seconds,
                 'correct_count' => $attempt->correct_count,
                 'wrong_count' => $attempt->wrong_count,
@@ -363,6 +370,7 @@ class GameController extends Controller
                     : null,
                 'level' => $attempt->gameLevel->level_number,
                 'points' => $attempt->points,
+                'rating' => $attempt->rating(),
                 'duration_seconds' => $attempt->duration_seconds,
                 'completed_at' => $attempt->completed_at->format('d M Y H:i'),
             ]);
@@ -376,7 +384,7 @@ class GameController extends Controller
 
     private function ensureAttemptBelongsToPlayer(Request $request, GameAttempt $attempt): void
     {
-        $user = $request->user();
+        $user = $request->user('web');
 
         abort_unless(
             $user instanceof User && $attempt->user_id === $user->id,

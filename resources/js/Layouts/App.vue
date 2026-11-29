@@ -1,9 +1,15 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3'
+import { computed } from 'vue'
 
 const page = usePage()
+const userDisplayName = computed(() => {
+  const user = page.props.auth.user
 
-// Helper untuk mengecek menu navigasi yang sedang aktif
+  return user?.username || user?.name || user?.email || 'Pengguna'
+})
+
+// Menentukan apakah tautan cocok dengan rute aktif.
 const isActive = (path) => {
   if (path === '/') {
     return page.url === '/'
@@ -17,11 +23,10 @@ const isActive = (path) => {
     class="min-h-screen overflow-x-hidden bg-[#FBF8F3] text-[#2B241E] selection:bg-[#E07A6B]/20 selection:text-[#2B241E]"
     style="font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;"
   >
-    <!-- Navbar Editorial (Gaya Anatomy Atelier) -->
+    <!-- Navigasi utama -->
     <nav class="sticky top-0 z-50 border-b border-[#EAE2D6] bg-[#FBF8F3]/85 backdrop-blur-md">
       <div class="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3.5 lg:px-8">
         
-        <!-- Logo Editorial Serif -->
         <Link href="/" class="group flex items-center gap-2.5">
           <div class="flex h-8 w-8 items-center justify-center rounded-xl border border-[#ECCDC4] bg-[#FDF2F0] text-sm font-semibold text-[#C85A4A] transition-transform duration-200 group-hover:scale-105"
                style="font-family: 'Playfair Display', 'Georgia', serif;">
@@ -36,7 +41,6 @@ const isActive = (path) => {
           </span>
         </Link>
 
-        <!-- Menu Navigasi Tengah (Pil Aktif Lembut seperti Referensi) -->
         <div class="hidden items-center gap-2 md:flex">
           <Link
             href="/"
@@ -79,14 +83,13 @@ const isActive = (path) => {
           </Link>
         </div>
 
-        <!-- Bagian Kanan: Profil Pengguna / Auth -->
+        <!-- Profil pengguna -->
         <div class="flex items-center gap-3">
           <template v-if="page.props.auth.user">
             <Link
               href="/profile"
               class="group flex items-center gap-2.5 rounded-full border border-[#EAE2D6] bg-[#FFFDFB] py-1 pl-1.5 pr-3.5 text-sm font-medium text-[#2B241E] shadow-2xs transition-colors hover:border-[#ECCDC4]"
             >
-              <!-- Lingkaran Avatar Bergaris Ganda seperti Referensi -->
               <div class="flex h-8 w-8 items-center justify-center rounded-full border border-[#D48C7E] p-0.5">
                 <img
                   v-if="page.props.auth.user.profile_picture_url"
@@ -98,12 +101,12 @@ const isActive = (path) => {
                   v-else
                   class="flex h-full w-full items-center justify-center rounded-full bg-[#D98A7C] text-xs font-bold text-white"
                 >
-                  {{ page.props.auth.user.username.charAt(0).toUpperCase() }}
+                  {{ userDisplayName.charAt(0).toUpperCase() }}
                 </span>
               </div>
 
               <span class="hidden text-xs font-semibold tracking-wide text-[#4A4036] sm:inline">
-                {{ page.props.auth.user.username }}
+                {{ userDisplayName }}
               </span>
             </Link>
 
@@ -136,7 +139,7 @@ const isActive = (path) => {
       </div>
     </nav>
 
-    <!-- Konten Halaman -->
+    <!-- Konten halaman -->
     <main>
       <slot />
     </main>

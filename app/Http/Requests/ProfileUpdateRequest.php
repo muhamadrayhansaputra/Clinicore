@@ -24,7 +24,7 @@ class ProfileUpdateRequest extends FormRequest
                 'min:3',
                 'max:32',
                 'alpha_dash:ascii',
-                Rule::unique(User::class)->ignore($this->user()->id),
+                Rule::unique(User::class)->ignore($this->user('web')->id),
             ],
             'email' => [
                 'required',
@@ -32,7 +32,7 @@ class ProfileUpdateRequest extends FormRequest
                 'lowercase',
                 'email',
                 'max:255',
-                Rule::unique(User::class)->ignore($this->user()->id),
+                Rule::unique(User::class)->ignore($this->user('web')->id),
             ],
             'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];

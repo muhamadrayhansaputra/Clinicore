@@ -142,8 +142,24 @@ class AnatomyModuleTest extends TestCase
         $admin = User::factory()->create(['email' => 'admin@example.test']);
         $member = User::factory()->create(['email' => 'member@example.test']);
 
-        $this->actingAs($member)->get('/admin')->assertForbidden();
-        $this->actingAs($admin)->get('/admin')->assertOk();
+        $this->actingAs($member, 'admin')->get('/admin')->assertForbidden();
+        $this->actingAs($admin, 'admin')->get('/admin')->assertOk();
+    }
+
+    public function test_multiple_configured_admin_emails_can_access_filament(): void
+    {
+        config()->set('clinicore.filament_admin_email', null);
+        config()->set('clinicore.filament_admin_emails', [
+            'admin1@clinicore.com',
+            'admin2@clinicore.com',
+        ]);
+        $firstAdmin = User::factory()->create(['email' => 'admin1@clinicore.com']);
+        $secondAdmin = User::factory()->create(['email' => 'ADMIN2@CLINICORE.COM']);
+        $member = User::factory()->create(['email' => 'member@clinicore.com']);
+
+        $this->actingAs($firstAdmin, 'admin')->get('/admin')->assertOk();
+        $this->actingAs($secondAdmin, 'admin')->get('/admin')->assertOk();
+        $this->actingAs($member, 'admin')->get('/admin')->assertForbidden();
     }
 
     public function test_filament_access_is_denied_when_no_admin_email_is_configured(): void
@@ -151,7 +167,7 @@ class AnatomyModuleTest extends TestCase
         config()->set('clinicore.filament_admin_email', null);
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get('/admin')->assertForbidden();
+        $this->actingAs($user, 'admin')->get('/admin')->assertForbidden();
     }
 
     public function test_unverified_configured_admin_email_can_access_filament(): void
@@ -159,23 +175,43 @@ class AnatomyModuleTest extends TestCase
         config()->set('clinicore.filament_admin_email', 'admin@example.test');
         $user = User::factory()->unverified()->create(['email' => 'admin@example.test']);
 
-        $this->actingAs($user)->get('/admin')->assertOk();
+        $this->actingAs($user, 'admin')->get('/admin')->assertOk();
     }
 
     public function test_configured_admin_can_authenticate_through_filament_login(): void
     {
         config()->set('clinicore.filament_admin_email', 'admin@example.test');
+        $player = User::factory()->create();
         $admin = User::factory()->create(['email' => 'admin@example.test']);
+
+        $this->actingAs($player, 'web');
 
         Livewire::test(Login::class)
             ->fillForm([
                 'email' => 'admin@example.test',
                 'password' => 'password',
+                'remember' => true,
             ])
             ->call('authenticate')
             ->assertHasNoFormErrors();
 
-        $this->assertAuthenticatedAs($admin);
+        $this->assertAuthenticatedAs($admin, 'admin');
+        $this->assertAuthenticatedAs($player, 'web');
+        $this->assertNotNull($admin->fresh()->remember_token);
+    }
+
+    public function test_filament_user_creation_command_generates_username_from_name(): void
+    {
+        $this->artisan('make:filament-user', [
+            '--name' => 'Admin Dev',
+            '--email' => 'admin@example.test',
+            '--password' => 'password',
+        ])->assertExitCode(0);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'admin@example.test',
+            'username' => 'admin_dev',
+        ]);
     }
 
     public function test_filament_module_form_renders_direct_hotspot_placement_for_uploaded_models(): void
@@ -186,7 +222,7 @@ class AnatomyModuleTest extends TestCase
         $module = AnatomyModule::factory()->create();
         Storage::disk('public')->put($module->model_path, 'model');
 
-        $response = $this->actingAs($admin)
+        $response = $this->actingAs($admin, 'admin')
             ->get(route('filament.admin.resources.anatomy-modules.edit', $module));
 
         $response->assertOk()

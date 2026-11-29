@@ -36,6 +36,16 @@ function leaderboardUrl(mode, level = null) {
 function formatDuration(seconds) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
+
+function ratingClass(rating) {
+  return {
+    D: 'border-[#ECCDC4] bg-[#FBEAE7] text-[#8F3124]',
+    C: 'border-[#DFD8CE] bg-[#F3EFEA] text-[#5C5349]',
+    B: 'border-[#B6D4C3] bg-[#EAF4EE] text-[#264D38]',
+    A: 'border-[#C9D3F2] bg-[#EEF1FC] text-[#40539A]',
+    S: 'border-[#E8DFB5] bg-[#FCF5C7] text-[#8F7318]',
+  }[rating] || 'border-[#DFD8CE] bg-[#F3EFEA] text-[#5C5349]'
+}
 </script>
 
 <template>
@@ -48,7 +58,7 @@ function formatDuration(seconds) {
     >
       <main class="mx-auto max-w-5xl px-5 py-10 sm:px-6 sm:py-14">
         
-        <!-- Header Editorial -->
+        <!-- Header halaman -->
         <header class="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#EAE2D6] pb-6">
           <div>
             <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A8C7E]">
@@ -74,10 +84,10 @@ function formatDuration(seconds) {
           </Link>
         </header>
 
-        <!-- Panel Kontrol Filter Terpadu -->
+        <!-- Filter peringkat -->
         <section class="mb-9 rounded-[24px] border border-[#EAE2D6] bg-[#FFFDFB] p-4 shadow-[0_4px_20px_rgba(43,36,30,0.02)] sm:p-5">
           <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <!-- Filter Mode Permainan -->
+            <!-- Filter mode -->
             <div>
               <span class="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A8C7E]">
                 Mode Evaluasi
@@ -99,7 +109,7 @@ function formatDuration(seconds) {
               </nav>
             </div>
 
-            <!-- Filter Level -->
+            <!-- Filter level -->
             <div>
               <span class="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A8C7E] md:text-right">
                 Tingkat Kesulitan
@@ -134,13 +144,13 @@ function formatDuration(seconds) {
           </div>
         </section>
 
-        <!-- Konten Utama Peringkat -->
+        <!-- Daftar peringkat -->
         <template v-if="leaderboard.length">
           
-          <!-- Podium Top 3 (Honor Roll Cards) -->
+          <!-- Tiga peringkat teratas -->
           <section aria-label="Tiga Peringkat Teratas" class="mb-8 grid grid-cols-1 items-end gap-4 md:grid-cols-3">
             
-            <!-- Peringkat #2 (Kiri pada Desktop, Urutan 2 pada Mobile) -->
+            <!-- Peringkat kedua -->
             <article
               v-if="leaderboard[1]"
               class="order-2 flex flex-col items-center rounded-[28px] border border-[#DFD8CE] bg-[#FFFDFB] p-6 text-center shadow-[0_4px_20px_rgba(43,36,30,0.03)] transition-transform duration-200 hover:-translate-y-1 md:order-1"
@@ -177,6 +187,9 @@ function formatDuration(seconds) {
               <p class="mt-0.5 text-xs text-[#8C7F72]">
                 Level {{ leaderboard[1].level }}
               </p>
+              <span :class="['mt-2 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em]', ratingClass(leaderboard[1].rating)]">
+                Rating {{ leaderboard[1].rating }}
+              </span>
 
               <div class="mt-4 w-full rounded-2xl border border-[#EFE8DD] bg-[#FAF6F0]/80 px-3 py-2.5">
                 <strong
@@ -191,7 +204,7 @@ function formatDuration(seconds) {
               </div>
             </article>
 
-            <!-- Peringkat #1 (Tengah & Lebih Tinggi pada Desktop, Urutan 1 pada Mobile) -->
+            <!-- Peringkat pertama -->
             <article
               v-if="leaderboard[0]"
               class="order-1 flex flex-col items-center rounded-[28px] border border-[#E8DFB5] bg-gradient-to-b from-[#FCF9EE] to-[#FFFDFB] p-7 text-center shadow-[0_10px_30px_rgba(143,115,24,0.08)] transition-transform duration-200 hover:-translate-y-1 md:order-2 md:pb-8 md:pt-8"
@@ -225,6 +238,9 @@ function formatDuration(seconds) {
               <p class="mt-0.5 text-xs text-[#8C7F72]">
                 Level {{ leaderboard[0].level }} &middot; {{ leaderboard[0].completed_at }}
               </p>
+              <span :class="['mt-2 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em]', ratingClass(leaderboard[0].rating)]">
+                Rating {{ leaderboard[0].rating }}
+              </span>
 
               <div class="mt-4 w-full rounded-2xl border border-[#E8DFB5] bg-[#FCF5C7]/60 px-4 py-3">
                 <strong
@@ -239,7 +255,7 @@ function formatDuration(seconds) {
               </div>
             </article>
 
-            <!-- Peringkat #3 (Kanan pada Desktop, Urutan 3 pada Mobile) -->
+            <!-- Peringkat ketiga -->
             <article
               v-if="leaderboard[2]"
               class="order-3 flex flex-col items-center rounded-[28px] border border-[#ECCDC4] bg-[#FFFDFB] p-6 text-center shadow-[0_4px_20px_rgba(43,36,30,0.03)] transition-transform duration-200 hover:-translate-y-1 md:order-3"
@@ -276,6 +292,9 @@ function formatDuration(seconds) {
               <p class="mt-0.5 text-xs text-[#8C7F72]">
                 Level {{ leaderboard[2].level }}
               </p>
+              <span :class="['mt-2 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em]', ratingClass(leaderboard[2].rating)]">
+                Rating {{ leaderboard[2].rating }}
+              </span>
 
               <div class="mt-4 w-full rounded-2xl border border-[#F3E2DD] bg-[#FDF7F5] px-3 py-2.5">
                 <strong
@@ -292,7 +311,7 @@ function formatDuration(seconds) {
 
           </section>
 
-          <!-- Daftar Peringkat Lanjutan (#4 dan seterusnya) -->
+          <!-- Peringkat lainnya -->
           <section
             v-if="leaderboard.length > 3"
             class="overflow-hidden rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] shadow-[0_4px_24px_rgba(43,36,30,0.03)]"
@@ -307,7 +326,7 @@ function formatDuration(seconds) {
                 :key="`${player.username}-${player.completed_at}-${idx + 3}`"
                 class="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-[#FAF6F0]/70 sm:px-7"
               >
-                <!-- Nomor Peringkat (#4 dst) -->
+                <!-- Nomor peringkat -->
                 <span
                   class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#EFE8DD] bg-[#FAF6F0] text-sm font-semibold text-[#8C7F72]"
                   style="font-family: 'Playfair Display', 'Georgia', serif;"
@@ -315,7 +334,7 @@ function formatDuration(seconds) {
                   {{ idx + 4 }}
                 </span>
 
-                <!-- Avatar dengan Bingkai Lingkaran Ganda -->
+                <!-- Avatar pemain -->
                 <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DFD5C7] p-0.5">
                   <img
                     v-if="player.profile_picture_url"
@@ -332,7 +351,7 @@ function formatDuration(seconds) {
                   </span>
                 </div>
 
-                <!-- Info Pemain -->
+                <!-- Informasi pemain -->
                 <div class="min-w-0 flex-1">
                   <h3
                     class="truncate text-base font-medium text-[#2B241E]"
@@ -343,9 +362,12 @@ function formatDuration(seconds) {
                   <p class="mt-0.5 text-xs text-[#8C7F72]">
                     Level {{ player.level }} &middot; {{ player.completed_at }}
                   </p>
+                  <span :class="['mt-1 inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]', ratingClass(player.rating)]">
+                    Rating {{ player.rating }}
+                  </span>
                 </div>
 
-                <!-- Poin & Durasi Waktu -->
+                <!-- Skor dan durasi -->
                 <div class="text-right">
                   <strong
                     class="block text-base font-semibold text-[#2B241E] sm:text-lg"
@@ -363,7 +385,7 @@ function formatDuration(seconds) {
 
         </template>
 
-        <!-- State Kosong -->
+        <!-- Tampilan kosong -->
         <section
           v-else
           class="overflow-hidden rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] px-6 py-16 text-center shadow-[0_4px_24px_rgba(43,36,30,0.03)]"

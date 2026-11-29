@@ -25,6 +25,31 @@ const positionedHotspots = computed(() => {
         position: getModelHotspotWorldPosition(props.model, hotspot).toArray(),
     }))
 })
+const stage = computed(() => {
+    const bounds = new THREE.Box3().setFromObject(props.model)
+
+    if (bounds.isEmpty()) {
+        return null
+    }
+
+    const size = bounds.getSize(new THREE.Vector3())
+    const center = bounds.getCenter(new THREE.Vector3())
+    const radius = Math.max(Math.max(size.x, size.z) * 0.7, 0.1)
+    const height = Math.max(size.y * 0.06, radius * 0.08)
+    const capHeight = height * 0.28
+    const gap = Math.max(size.y * 0.05, radius * 0.04)
+    const top = bounds.min.y - gap
+
+    return {
+        basePosition: [center.x, top - ((height - capHeight) / 2), center.z],
+        baseRadius: radius,
+        baseTopRadius: radius * 0.92,
+        baseHeight: height - capHeight,
+        capPosition: [center.x, top - (capHeight / 2), center.z],
+        capRadius: radius * 0.96,
+        capHeight,
+    }
+})
 const markerRadius = computed(() => {
     const bounds = new THREE.Box3().setFromObject(props.model)
 
@@ -84,6 +109,22 @@ onMounted(async () => {
 
 <template>
     <primitive :object="model" />
+
+    <template v-if="stage">
+        <TresMesh :position="stage.basePosition">
+            <TresCylinderGeometry
+                :args="[stage.baseTopRadius, stage.baseRadius, stage.baseHeight, 64]"
+            />
+            <TresMeshStandardMaterial color="#E4D7C8" :roughness="0.9" />
+        </TresMesh>
+
+        <TresMesh :position="stage.capPosition">
+            <TresCylinderGeometry
+                :args="[stage.capRadius, stage.capRadius, stage.capHeight, 64]"
+            />
+            <TresMeshStandardMaterial color="#F1E8DC" :roughness="0.85" />
+        </TresMesh>
+    </template>
 
     <template v-for="({ hotspot, position }, index) in positionedHotspots" :key="`${index}-${hotspot.title}`">
         <TresMesh

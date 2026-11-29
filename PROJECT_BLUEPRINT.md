@@ -44,10 +44,10 @@ flowchart LR
 
 ### Request dan rendering
 
-1. Route web menerima request dan menerapkan middleware, termasuk `auth` pada aksi yang memerlukan akun.
+1. Route web menggunakan guard `web` untuk sesi pengunjung/pemain dan menerapkan `auth:web` pada aksi yang memerlukan akun.
 2. Controller memvalidasi input, menjalankan aturan permainan atau profil, dan membaca/menulis model Eloquent.
 3. Halaman pengguna dirender melalui `Inertia::render()` ke komponen di `resources/js/Pages`.
-4. Filament menyediakan antarmuka admin tersendiri, dengan autentikasi panel dan resources di `app/Filament`.
+4. Filament memakai guard sesi `admin` terpisah, tetapi tetap menggunakan provider dan tabel akun `users`; resources berada di `app/Filament`.
 
 ## 3. Peta folder
 
@@ -183,7 +183,7 @@ Mode game yang tersedia adalah `kuis`, `tts`, dan `memory`; migrasi membuat enam
 
 ## 6. Peta panel admin
 
-Panel Filament berada di `/admin`. Email yang diizinkan berasal dari `FILAMENT_ADMIN_EMAIL` (`config/clinicore.php`); email tersebut harus sama dengan email akun Filament. `DatabaseSeeder` saat ini tidak membuat akun admin khusus, jadi email konfigurasi harus menunjuk ke akun yang memang sudah ada. Jangan menghapus pembatasan ini untuk membuka panel ke seluruh pemain.
+Panel Filament berada di `/admin` dan memakai guard `admin` terpisah dari sesi pemain `web`. Email yang diizinkan berasal dari `FILAMENT_ADMIN_EMAILS` (dipisahkan koma) dan `FILAMENT_ADMIN_EMAIL` lama (`config/clinicore.php`); setiap email harus sama dengan email akun Filament. `DatabaseSeeder` saat ini tidak membuat akun admin khusus, jadi email konfigurasi harus menunjuk ke akun yang memang sudah ada. Buat akun melalui `php artisan make:filament-user`; username otomatis dibentuk dari nama jika tidak disediakan. Jangan menghapus pembatasan ini untuk membuka panel ke seluruh pemain.
 
 | Resource / widget | Fungsi |
 | --- | --- |

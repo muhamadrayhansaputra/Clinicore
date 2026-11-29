@@ -21,6 +21,7 @@ class GameLevelFactory extends Factory
             'mode' => 'kuis',
             'level_number' => fake()->numberBetween(1, 6),
             'time_limit_seconds' => 180,
+            'minimum_points_to_unlock' => 30,
         ];
     }
 }

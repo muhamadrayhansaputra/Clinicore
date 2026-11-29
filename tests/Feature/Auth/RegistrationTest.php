@@ -90,4 +90,24 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticatedAs(User::query()->where('username', 'new_player')->firstOrFail());
         $response->assertRedirect(route('profile.edit', absolute: false));
     }
+
+    public function test_registration_redirects_to_login_when_the_admin_guard_is_authenticated(): void
+    {
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+        $this->actingAs($admin, 'admin');
+
+        $response = $this->post('/register', [
+            'username' => 'new_player',
+            'email' => 'new-player@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $response->assertRedirect(route('login'));
+        $this->assertDatabaseHas('users', ['username' => 'new_player']);
+        $this->assertAuthenticatedAs($admin, 'admin');
+        $this->assertGuest('web');
+
+        $this->get(route('login'))->assertOk();
+    }
 }

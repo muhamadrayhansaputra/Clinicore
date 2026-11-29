@@ -41,7 +41,7 @@ const unplacedHotspotsCount = computed(() => props.hotspots.length - placedHotsp
 
 <template>
     <div class="relative h-full w-full">
-        <TresCanvas clear-color="#e2e8f0">
+        <TresCanvas clear-color="#FAF5ED">
             <TresPerspectiveCamera :position="[0, 2, 5]" />
             <OrbitControls make-default enable-damping />
 

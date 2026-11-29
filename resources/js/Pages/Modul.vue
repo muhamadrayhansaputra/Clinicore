@@ -25,13 +25,13 @@ watch(activeModuleId, () => {
   <Head title="Modul Anatomi | Clinicore" />
 
   <AppLayout>
-    <!-- Container utama bernuansa editorial warm cream (#FBF8F3) & tinta arang hangat (#2B241E) -->
+    <!-- Halaman modul anatomi -->
     <div
       class="min-h-[calc(100vh-73px)] w-full bg-[#FBF8F3] text-[#2B241E] selection:bg-[#E07A6B]/20"
       style="font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;"
     >
       <main class="mx-auto flex w-full max-w-[1600px] flex-col gap-6 p-4 lg:p-8">
-        <!-- Header Editorial Minimalis -->
+        <!-- Header halaman -->
         <header class="flex flex-col gap-3 border-b border-[#EAE2D6] pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A8C7E]">
@@ -55,7 +55,7 @@ watch(activeModuleId, () => {
           </div>
         </header>
 
-        <!-- State Kosong -->
+        <!-- Tampilan kosong -->
         <div
           v-if="!activeModule"
           class="flex min-h-[450px] flex-col items-center justify-center rounded-3xl border border-[#EAE2D6] bg-[#FFFDFB] p-8 text-center shadow-2xs"
@@ -72,13 +72,13 @@ watch(activeModuleId, () => {
           </p>
         </div>
 
-        <!-- Grid Utama 3 Kolom Gaya Anatomy Atelier -->
+        <!-- Konten modul -->
         <div v-else class="grid min-h-[680px] grid-cols-1 gap-5 lg:grid-cols-[270px_minmax(0,1fr)_350px]">
           
-          <!-- Panel Kiri: Organ Library & Informasi Dasar Organ -->
+          <!-- Daftar dan ringkasan organ -->
           <aside class="order-1 flex min-h-[320px] flex-col gap-5 overflow-y-auto rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] p-5 shadow-[0_4px_24px_rgba(43,36,30,0.03)] lg:min-h-0">
             
-            <!-- Bagian 1: Daftar Pilihan Organ (Gaya Organ Library) -->
+            <!-- Pilihan organ -->
             <div>
               <div class="mb-3 flex items-center justify-between">
                 <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7A6F64]">
@@ -89,7 +89,11 @@ watch(activeModuleId, () => {
                 </span>
               </div>
 
-              <nav v-if="modules.length" aria-label="Pilih model 3D" class="flex flex-col gap-2">
+              <nav
+                v-if="modules.length"
+                aria-label="Pilih model 3D"
+                class="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1"
+              >
                 <button
                   v-for="module in modules"
                   :key="module.id"
@@ -102,7 +106,6 @@ watch(activeModuleId, () => {
                   @click="activeModuleId = String(module.id)"
                 >
                   <div class="flex min-w-0 items-center gap-3">
-                    <!-- Thumbnail bulat kecil seperti di referensi -->
                     <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#EAE2D6] bg-[#F5EFE6]">
                       <img
                         v-if="module.image_url"
@@ -140,7 +143,7 @@ watch(activeModuleId, () => {
 
             <hr class="border-[#EFE8DD]">
 
-            <!-- Bagian 2: Ringkasan Organ Aktif -->
+            <!-- Ringkasan organ aktif -->
             <div class="flex flex-col gap-4">
               <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A8C7E]">
                 <span class="h-2 w-2 rounded-full bg-[#E07A6B]" />
@@ -167,7 +170,6 @@ watch(activeModuleId, () => {
                 </p>
               </div>
 
-              <!-- Tabel Ringkas Gaya Key Facts -->
               <div v-if="activeModule.information_rows?.length" class="pt-1">
                 <h3 class="mb-2 border-b border-[#EAE2D6] pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C7F72]">
                   Struktur Utama
@@ -195,12 +197,10 @@ watch(activeModuleId, () => {
             </div>
           </aside>
 
-          <!-- Panel Tengah: Kanvas Model 3D (Warm Paper Canvas & Sticky Note Tip) -->
+          <!-- Model 3D -->
           <section class="relative order-2 flex min-h-[460px] items-center justify-center overflow-hidden rounded-[28px] border border-[#EAE2D6] bg-gradient-to-b from-[#FAF5ED] to-[#F4ECE0] p-3 shadow-[0_4px_24px_rgba(43,36,30,0.03)] lg:min-h-0">
-            <!-- Bingkai Dalam Halus Seperti Referensi -->
             <div class="pointer-events-none absolute inset-3 rounded-[22px] border border-[#E5DDD0]/80" />
 
-            <!-- Kanvas 3D -->
             <div class="absolute inset-0 h-full w-full">
               <ModelAnatomi
                 :key="activeModule.id"
@@ -210,7 +210,7 @@ watch(activeModuleId, () => {
               />
             </div>
 
-            <!-- Sticky Note Kuning Pucat di Pojok Kanan Atas (Persis Gaya Kartu "Tip" di Gambar) -->
+            <!-- Petunjuk penggunaan -->
             <div class="pointer-events-none absolute right-6 top-6 z-10 hidden w-48 rotate-2 rounded-sm border border-[#EDE2A6] bg-[#FCF5C7] p-4 shadow-[0_6px_16px_rgba(43,36,30,0.08)] sm:block">
               <div class="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#6E59CF]">
                 <SparklesIcon class="h-3.5 w-3.5" />
@@ -226,18 +226,16 @@ watch(activeModuleId, () => {
               </ul>
             </div>
 
-            <!-- Fallback petunjuk singkat untuk layar mobile -->
+            <!-- Petunjuk untuk layar kecil -->
             <div class="pointer-events-none absolute bottom-4 right-4 z-10 rounded-full border border-[#E5DDD0] bg-[#FFFDFB]/90 px-3.5 py-1.5 text-[11px] font-medium text-[#6B6054] backdrop-blur-xs sm:hidden">
               Seret memutar · Klik titik
             </div>
           </section>
 
-          <!-- Panel Kanan: Detail Bagian / Organ Terpilih (Gaya Kartu Detail Kanan di Referensi) -->
+          <!-- Detail bagian terpilih -->
           <aside class="order-3 flex min-h-[320px] flex-col gap-5 overflow-y-auto rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] p-6 shadow-[0_4px_24px_rgba(43,36,30,0.03)] lg:min-h-0">
             
-            <!-- Tampilan Saat Bagian Sudah Dipilih -->
             <template v-if="activeAnatomy">
-              <!-- Header Kanan dengan Thumbnail Melingkar -->
               <div class="flex items-start justify-between gap-4">
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#8C7F72]">
@@ -255,7 +253,6 @@ watch(activeModuleId, () => {
                   </p>
                 </div>
 
-                <!-- Thumbnail Melingkar di Kanan Atas (Persis Gambar Jantung di Referensi) -->
                 <div
                   v-if="activeAnatomy.image_url"
                   class="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[#EAE2D6] bg-[#FAF6F0] p-1 shadow-2xs"
@@ -268,7 +265,7 @@ watch(activeModuleId, () => {
                 </div>
               </div>
 
-              <!-- Deskripsi Editorial -->
+              <!-- Deskripsi bagian -->
               <p
                 class="text-[15px] leading-relaxed text-[#463D35]"
                 style="font-family: 'Playfair Display', 'Georgia', serif;"
@@ -276,8 +273,8 @@ watch(activeModuleId, () => {
                 {{ activeAnatomy.description }}
               </p>
 
-              <!-- Daftar Atribut Gaya "KEY FACTS" di Referensi -->
-              <div class="pt-1">
+              <!-- Informasi bagian -->
+              <div v-if="activeAnatomy.function || activeAnatomy.information_rows?.length" class="pt-1">
                 <h3 class="border-b border-[#EAE2D6] pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C7F72]">
                   Informasi Kunci
                 </h3>
@@ -312,14 +309,14 @@ watch(activeModuleId, () => {
                 </dl>
               </div>
 
-              <!-- Kartu Fakta Unik / Medical Importance (Gaya Pill Card Lembut di Bawah) -->
+              <!-- Fakta tambahan -->
               <div
                 v-if="activeAnatomy.fact"
-                class="mt-auto rounded-2xl border border-[#E5E0F5] bg-[#F7F5FD] p-4"
+                class="rounded-2xl border border-[#E5E0F5] bg-[#F7F5FD] p-4"
               >
                 <div class="mb-1.5 flex items-center gap-2 text-xs font-semibold text-[#5C49B8]">
                   <SparklesIcon class="h-4 w-4 text-[#6E59CF]" />
-                  <span style="font-family: 'Playfair Display', 'Georgia', serif;">Catatan Klinis & Fakta Unik</span>
+                  <span style="font-family: 'Playfair Display', 'Georgia', serif;">Fakta Unik</span>
                 </div>
                 <p class="text-xs leading-relaxed text-[#4B4363]">
                   {{ activeAnatomy.fact }}
@@ -327,7 +324,7 @@ watch(activeModuleId, () => {
               </div>
             </template>
 
-            <!-- Tampilan Default Saat Belum Ada Titik Dipilih -->
+            <!-- Tampilan awal -->
             <template v-else>
               <div class="flex items-start justify-between gap-4">
                 <div>

@@ -51,7 +51,7 @@ function startGame() {
     >
       <main class="mx-auto max-w-6xl px-5 py-10 sm:px-6 sm:py-14">
         
-        <!-- Header Editorial -->
+        <!-- Header halaman -->
         <header class="mb-9 flex flex-wrap items-end justify-between gap-4 border-b border-[#EAE2D6] pb-6">
           <div>
             <div class="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#ECCDC4] bg-[#FDF2F0] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9E4234]">
@@ -78,7 +78,7 @@ function startGame() {
           </Link>
         </header>
 
-        <!-- Peringatan Belum Login (Tampil penuh di atas jika guest) -->
+        <!-- Pesan untuk pengguna tamu -->
         <div
           v-if="!user"
           class="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-[#EDE2A6] bg-[#FCF5C7]/85 px-6 py-4 shadow-2xs"
@@ -107,13 +107,13 @@ function startGame() {
           </div>
         </div>
 
-        <!-- Grid Utama Asimetris 12 Kolom -->
+        <!-- Pilihan permainan -->
         <div class="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
           
-          <!-- Kolom Kiri (8 Kolom): Pemilihan Mode & Level -->
+          <!-- Pengaturan permainan -->
           <div class="flex flex-col gap-6 lg:col-span-8">
             
-            <!-- Kartu Langkah 1: Mode Tantangan -->
+            <!-- Pilih mode -->
             <section class="rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] p-6 shadow-[0_4px_24px_rgba(43,36,30,0.03)] sm:p-8">
               <div class="mb-5 flex items-center justify-between border-b border-[#F2ECE2] pb-4">
                 <h2
@@ -182,7 +182,7 @@ function startGame() {
               </div>
             </section>
 
-            <!-- Kartu Langkah 2: Pilih Level -->
+            <!-- Pilih level -->
             <section class="rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] p-6 shadow-[0_4px_24px_rgba(43,36,30,0.03)] sm:p-8">
               <div class="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#F2ECE2] pb-4">
                 <div>
@@ -238,7 +238,7 @@ function startGame() {
                       </span>
                     </div>
 
-                    <!-- Badge Status Level -->
+                    <!-- Status level -->
                     <span
                       v-if="level.is_completed"
                       class="rounded-full border border-[#DDD6F3] bg-[#F7F5FD] px-2.5 py-0.5 text-[10px] font-bold text-[#6E59CF]"
@@ -258,7 +258,12 @@ function startGame() {
                       {{ level.question_count === 0 ? 'Belum tersedia' : `${level.question_count} Soal` }}
                     </span>
                     <span v-if="level.question_count > 0 && !level.is_unlocked" class="mt-0.5 block text-[11px] opacity-80">
-                      Selesaikan level {{ level.level - 1 }}
+                      <template v-if="level.previous_level_best_points !== null">
+                        Skor terbaik Lv {{ level.level - 1 }}: {{ level.previous_level_best_points }} / {{ level.minimum_points_to_unlock }} PTS
+                      </template>
+                      <template v-else>
+                        Selesaikan Lv {{ level.level - 1 }} dengan minimal {{ level.minimum_points_to_unlock }} PTS
+                      </template>
                     </span>
                     <span v-else-if="level.question_count > 0" class="mt-0.5 block text-[11px] opacity-75">
                       Durasi {{ formatDuration(level.time_limit_seconds) }}
@@ -274,12 +279,11 @@ function startGame() {
 
           </div>
 
-          <!-- Kolom Kanan (4 Kolom): Panel Ringkasan Sesi & Mulai Bermain (Sticky) -->
+          <!-- Ringkasan sesi -->
           <aside class="flex flex-col gap-5 lg:sticky lg:top-24 lg:col-span-4">
             
-            <!-- Kartu Ringkasan Sesi -->
             <div class="overflow-hidden rounded-[28px] border border-[#EAE2D6] bg-[#FFFDFB] shadow-[0_4px_24px_rgba(43,36,30,0.03)]">
-              <!-- Identitas Pemain -->
+              <!-- Informasi pemain -->
               <div v-if="user" class="flex items-center gap-3.5 border-b border-[#EFE8DD] bg-[#FAF6F0]/80 p-5">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#D48C7E] bg-[#FFFDFB] p-0.5">
                   <img
@@ -308,7 +312,7 @@ function startGame() {
                 </div>
               </div>
 
-              <!-- Detail Konfigurasi Terpilih -->
+              <!-- Pengaturan sesi -->
               <div class="p-6">
                 <p class="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A8C7E]">
                   Ringkasan Sesi
@@ -341,7 +345,7 @@ function startGame() {
                   </div>
                 </dl>
 
-                <!-- Tombol Mulai Bermain -->
+                <!-- Mulai permainan -->
                 <button
                   type="button"
                   :disabled="form.processing || !user || !selectedLevel"
@@ -354,7 +358,7 @@ function startGame() {
               </div>
             </div>
 
-            <!-- Kartu Aturan Skor -->
+            <!-- Aturan skor -->
             <div class="rounded-[24px] border border-[#E5E0F5] bg-[#F7F5FD] p-5 text-xs leading-relaxed text-[#4B4363]">
               <div class="mb-2 flex items-center gap-1.5 font-bold uppercase tracking-[0.15em] text-[#5C49B8]">
                 <span>✦</span>
@@ -365,6 +369,21 @@ function startGame() {
                 <li>&bull; Jawaban salah: <strong class="text-[#C85A4A]">0 PTS</strong></li>
                 <li>&bull; Tidak dijawab: <strong class="text-[#7A6F64]">−2 PTS</strong></li>
               </ul>
+              <div class="mt-2.5 border-t border-[#E5E0F5] pt-2">
+                <p class="font-semibold text-[#4B4363]">
+                  Pembagian Rating
+                </p>
+                <p class="text-[11px] text-[#6B6085]">
+                  Berdasarkan persentase jawaban benar:
+                </p>
+                <ul class="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5">
+                  <li>D: <strong>di bawah 60%</strong></li>
+                  <li>C: <strong>60% hingga &lt;70%</strong></li>
+                  <li>B: <strong>70% hingga &lt;80%</strong></li>
+                  <li>A: <strong>80% hingga &lt;90%</strong></li>
+                  <li>S: <strong>90% ke atas</strong></li>
+                </ul>
+              </div>
               <p class="mt-2.5 border-t border-[#E5E0F5] pt-2 text-[11px] text-[#6B6085]">
                 Peringkat diurutkan berdasarkan total PTS tertinggi, lalu waktu penyelesaian tercepat.
               </p>

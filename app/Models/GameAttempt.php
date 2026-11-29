@@ -50,4 +50,22 @@ class GameAttempt extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function rating(): string
+    {
+        $questionCount = count($this->questions_snapshot ?? []);
+        $correctCount = (int) ($this->correct_count ?? 0);
+
+        if ($questionCount === 0) {
+            return 'D';
+        }
+
+        return match (true) {
+            $correctCount * 10 >= $questionCount * 9 => 'S',
+            $correctCount * 10 >= $questionCount * 8 => 'A',
+            $correctCount * 10 >= $questionCount * 7 => 'B',
+            $correctCount * 10 >= $questionCount * 6 => 'C',
+            default => 'D',
+        };
+    }
 }

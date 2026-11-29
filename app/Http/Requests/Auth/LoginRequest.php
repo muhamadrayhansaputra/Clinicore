@@ -45,7 +45,7 @@ class LoginRequest extends FormRequest
         $username = $this->string('username')->trim()->lower()->toString();
         $identityField = filter_var($username, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
-        if (! Auth::attempt([
+        if (! Auth::guard('web')->attempt([
             $identityField => $username,
             'password' => $this->string('password')->toString(),
         ], $this->boolean('remember'))) {

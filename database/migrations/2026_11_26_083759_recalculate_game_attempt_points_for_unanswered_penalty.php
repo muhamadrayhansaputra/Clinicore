@@ -13,7 +13,7 @@ return new class extends Migration
         DB::table('game_attempts')
             ->whereNotNull('completed_at')
             ->update([
-                'points' => DB::raw('(correct_count * 10) - (unanswered_count * 2)'),
+                'points' => DB::raw('(CAST(correct_count AS SIGNED) * 10) - (CAST(unanswered_count AS SIGNED) * 2)'),
             ]);
     }
 
@@ -25,7 +25,7 @@ return new class extends Migration
         DB::table('game_attempts')
             ->whereNotNull('completed_at')
             ->update([
-                'points' => DB::raw('(correct_count * 10) - (wrong_count * 2)'),
+                'points' => DB::raw('(CAST(correct_count AS SIGNED) * 10) - (CAST(wrong_count AS SIGNED) * 2)'),
             ]);
     }
 };

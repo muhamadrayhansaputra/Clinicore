@@ -13,7 +13,7 @@ Route::get('/', function () {
 Route::get('/modul', AnatomyModuleController::class)->name('modules.index');
 
 Route::get('/games', [GameController::class, 'index'])->name('games.index');
-Route::middleware('auth')->group(function () {
+Route::middleware('auth:web')->group(function () {
     Route::post('/games/attempts', [GameController::class, 'storeAttempt'])->name('games.attempts.store');
     Route::get('/games/attempts/{attempt}', [GameController::class, 'showAttempt'])->name('games.attempts.show');
     Route::post('/games/attempts/{attempt}/answer', [GameController::class, 'checkAnswer'])->name('games.attempts.answer');
@@ -24,9 +24,9 @@ Route::get('/peringkat', [GameController::class, 'leaderboard'])->name('games.le
 
 Route::get('/dashboard', function () {
     return redirect()->route('profile.edit');
-})->middleware('auth')->name('dashboard');
+})->middleware('auth:web')->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth:web')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

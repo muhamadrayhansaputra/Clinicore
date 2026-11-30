@@ -43,6 +43,21 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('profile.edit', absolute: false));
     }
 
+    public function test_invalid_credentials_return_an_indonesian_message(): void
+    {
+        $this->app->setLocale('id');
+
+        $response = $this->post('/login', [
+            'username' => 'unknown_player',
+            'password' => 'wrong-password',
+        ]);
+
+        $response->assertSessionHasErrors([
+            'username' => 'Username/email atau kata sandi salah.',
+        ]);
+        $this->assertGuest();
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();

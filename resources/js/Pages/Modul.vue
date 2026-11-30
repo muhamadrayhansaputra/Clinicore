@@ -3,7 +3,7 @@ import { Head } from '@inertiajs/vue3'
 import { CubeIcon, InformationCircleIcon, SparklesIcon } from '@heroicons/vue/24/outline'
 import { computed, ref, watch } from 'vue'
 import AppLayout from '../Layouts/App.vue'
-import ModelAnatomi from '../Components/skeletonModel.vue'
+import LazyModelAnatomi from '../Components/LazyModelAnatomi.vue'
 
 const props = defineProps({
   modules: {
@@ -202,8 +202,7 @@ watch(activeModuleId, () => {
             <div class="pointer-events-none absolute inset-3 rounded-[22px] border border-[#E5DDD0]/80" />
 
             <div class="absolute inset-0 h-full w-full">
-              <ModelAnatomi
-                :key="activeModule.id"
+              <LazyModelAnatomi
                 :model-url="activeModule.model_url"
                 :hotspots="activeModule.hotspots"
                 @organ-clicked="activeAnatomy = $event"

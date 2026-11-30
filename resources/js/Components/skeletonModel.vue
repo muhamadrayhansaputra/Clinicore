@@ -18,7 +18,10 @@ const props = defineProps({
     },
 })
 
-const { state, isLoading, error } = useGLTF(props.modelUrl)
+const { state, isLoading, error } = useGLTF(props.modelUrl, {
+    draco: true,
+    decoderPath: '/draco/',
+})
 const placedHotspots = computed(() => {
     const model = state.value?.scene
 

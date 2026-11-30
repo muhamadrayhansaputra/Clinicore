@@ -73,6 +73,23 @@ class RegistrationTest extends TestCase
         ]);
     }
 
+    public function test_registration_rejects_spaces_in_username_with_indonesian_message(): void
+    {
+        $this->app->setLocale('id');
+
+        $response = $this->post('/register', [
+            'username' => 'new player',
+            'email' => 'new-player@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $response->assertSessionHasErrors([
+            'username' => 'Kolom username hanya boleh berisi huruf (a-z), angka, tanda hubung (-), dan garis bawah (_), tanpa spasi.',
+        ]);
+        $this->assertDatabaseMissing('users', ['email' => 'new-player@example.com']);
+    }
+
     public function test_new_users_can_log_in_after_registration(): void
     {
         $this->post('/register', [

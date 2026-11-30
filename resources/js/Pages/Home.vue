@@ -1,7 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3'
 import App from '../Layouts/App.vue'
-import ModelAnatomi from '../Components/skeletonModel.vue'
+import LazyModelAnatomi from '../Components/LazyModelAnatomi.vue'
 import {
   BookOpenIcon,
   PuzzlePieceIcon,
@@ -119,17 +119,15 @@ const modes = [
                 Preview Anatomi 3D
               </div>
 
-              <div class="absolute inset-0">
-                <ModelAnatomi
-                  model-url="/3dAssets/skeleton.glb"
-                  :hotspots="[]"
-                />
-              </div>
+              <LazyModelAnatomi
+                model-url="/3dAssets/skeleton.glb"
+                :hotspots="[]"
+              />
 
               <div class="absolute bottom-5 left-5 right-5 z-20 rounded-[22px] border border-[#E5DDD0] bg-[#FFFDFB]/95 p-4 backdrop-blur sm:left-auto sm:w-64">
                 <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A8C7E]">Petunjuk Model</p>
                 <p class="mt-1.5 text-sm leading-6 text-[#5C5147]">
-                  Seret untuk memutar. Gulir untuk memperbesar. Pilih modul untuk melihat detail organ.
+                  Klik untuk memuat model. Setelah tampil, seret untuk memutar dan gulir untuk memperbesar.
                 </p>
               </div>
             </div>

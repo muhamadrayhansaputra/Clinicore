@@ -14,7 +14,7 @@ class CrosswordGenerator
      *     rows: int,
      *     columns: int,
      *     entries: array<int, array{position: int, direction: string, row: int, column: int, prompt: string, number: int, cells: array<int, string>}>,
-     *     cells: array<int, array{key: string, row: int, column: int, number: int|null, across_position: int|null, down_position: int|null}>
+     *     cells: array<int, array{key: string, row: int, column: int, numbers: array<int, int>, across_position: int|null, down_position: int|null}>
      * }
      */
     public function generate(array $questions): array
@@ -27,7 +27,6 @@ class CrosswordGenerator
 
         $entries = [];
         $occupiedCells = [];
-        $startingCells = [];
 
         foreach ($questions as $question) {
             $position = (int) $question['position'];
@@ -50,13 +49,6 @@ class CrosswordGenerator
             $letters = $this->answerLetters((string) $question['answer'], $position);
             $row = (int) $row - 1;
             $column = (int) $column - 1;
-            $startKey = $row.':'.$column;
-
-            if (isset($startingCells[$startKey])) {
-                throw new InvalidArgumentException("Soal TTS nomor {$position} memiliki kotak awal yang sama dengan soal nomor {$startingCells[$startKey]}.");
-            }
-
-            $startingCells[$startKey] = $position;
             $entryCells = [];
 
             foreach ($letters as $index => $letter) {
@@ -113,7 +105,7 @@ class CrosswordGenerator
      *     rows: int,
      *     columns: int,
      *     entries: array<int, array{position: int, direction: string, row: int, column: int, prompt: string, number: int, cells: array<int, string>}>,
-     *     cells: array<int, array{key: string, row: int, column: int, number: int|null, across_position: int|null, down_position: int|null}>
+     *     cells: array<int, array{key: string, row: int, column: int, numbers: array<int, int>, across_position: int|null, down_position: int|null}>
      * }
      */
     public function generateAutomatic(array $questions): array
@@ -173,18 +165,24 @@ class CrosswordGenerator
     {
         $candidates = [];
         $occupiedCells = [];
-        $startingCells = [];
-
         foreach ($placedEntries as $placedEntry) {
-            $startingCells[$placedEntry['row'].':'.$placedEntry['column']] = true;
-
             foreach ($placedEntry['letters'] as $index => $letter) {
                 $row = $placedEntry['row'] + ($placedEntry['direction'] === 'down' ? $index : 0);
                 $column = $placedEntry['column'] + ($placedEntry['direction'] === 'across' ? $index : 0);
-                $occupiedCells[$row.':'.$column] = [
-                    'letter' => $letter,
-                    'direction' => $placedEntry['direction'],
-                ];
+                $key = $row.':'.$column;
+
+                if (! isset($occupiedCells[$key])) {
+                    $occupiedCells[$key] = [
+                        'letter' => $letter,
+                        'directions' => [$placedEntry['direction']],
+                    ];
+
+                    continue;
+                }
+
+                if (! in_array($placedEntry['direction'], $occupiedCells[$key]['directions'], true)) {
+                    $occupiedCells[$key]['directions'][] = $placedEntry['direction'];
+                }
             }
         }
 
@@ -214,12 +212,16 @@ class CrosswordGenerator
                         $key = $row.':'.$column;
 
                         if (isset($occupiedCells[$key])) {
-                            if ($occupiedCells[$key]['letter'] !== $letter || $occupiedCells[$key]['direction'] === $direction) {
+                            if (
+                                $occupiedCells[$key]['letter'] !== $letter
+                                || in_array($direction, $occupiedCells[$key]['directions'], true)
+                            ) {
                                 $isValid = false;
                                 break;
                             }
 
                             $intersections++;
+
                             continue;
                         }
 
@@ -242,12 +244,10 @@ class CrosswordGenerator
                     $endCell = $direction === 'across'
                         ? $candidate['row'].':'.($candidate['column'] + $endIndex)
                         : ($candidate['row'] + $endIndex).':'.$candidate['column'];
-                    $candidateStart = $candidate['row'].':'.$candidate['column'];
 
                     if (
                         ! $isValid
                         || $intersections === 0
-                        || isset($startingCells[$candidateStart])
                         || isset($occupiedCells[$startCell])
                         || isset($occupiedCells[$endCell])
                     ) {
@@ -269,7 +269,7 @@ class CrosswordGenerator
      *     rows: int,
      *     columns: int,
      *     entries: array<int, array{position: int, direction: string, row: int, column: int, prompt: string, number: int, cells: array<int, string>}>,
-     *     cells: array<int, array{key: string, row: int, column: int, number: int|null, across_position: int|null, down_position: int|null}>
+     *     cells: array<int, array{key: string, row: int, column: int, numbers: array<int, int>, across_position: int|null, down_position: int|null}>
      * }
      */
     private function buildBoard(array $entries): array
@@ -303,14 +303,14 @@ class CrosswordGenerator
                     'key' => $key,
                     'row' => $cellRow,
                     'column' => $cellColumn,
-                    'number' => null,
+                    'numbers' => [],
                     'across_position' => null,
                     'down_position' => null,
                 ];
                 $cell[$entry['direction'].'_position'] = $entry['position'];
 
                 if ($index === 0) {
-                    $cell['number'] = $entry['position'];
+                    $cell['numbers'][] = $entry['position'];
                 }
 
                 $boardCells[$key] = $cell;
@@ -327,6 +327,12 @@ class CrosswordGenerator
                 'cells' => $entryCells,
             ];
         }
+
+        foreach ($boardCells as &$cell) {
+            sort($cell['numbers']);
+        }
+
+        unset($cell);
 
         usort($boardCells, fn (array $first, array $second): int => $first['row'] <=> $second['row']
             ?: $first['column'] <=> $second['column']);

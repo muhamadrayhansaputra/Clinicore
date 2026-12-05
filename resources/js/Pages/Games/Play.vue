@@ -247,7 +247,7 @@ function crosswordCellLabel(cell) {
     clues.push(`menurun ${cell.down_position}`)
   }
 
-  return `Kotak${cell.number ? ` nomor ${cell.number}` : ''}${clues.length ? `, ${clues.join(' dan ')}` : ''}`
+  return `Kotak${cell.numbers.length ? ` nomor ${cell.numbers.join(' dan ')}` : ''}${clues.length ? `, ${clues.join(' dan ')}` : ''}`
 }
 
 function updateCrosswordLetter(event, cell) {
@@ -578,8 +578,8 @@ onUnmounted(() => {
                 :style="{ gridColumn: cell.column + 1, gridRow: cell.row + 1 }"
                 class="relative border border-[#8C7F72] bg-[#FFFDFB]"
               >
-                <span v-if="cell.number" class="pointer-events-none absolute left-1 top-0.5 text-[9px] font-bold leading-none text-[#8C7F72]">
-                  {{ cell.number }}
+                <span v-if="cell.numbers.length" class="pointer-events-none absolute left-1 top-0.5 text-[9px] font-bold leading-none text-[#8C7F72]">
+                  {{ cell.numbers.join('/') }}
                 </span>
                 <input
                   :id="`crossword-cell-${cell.key.replace(':', '-')}`"

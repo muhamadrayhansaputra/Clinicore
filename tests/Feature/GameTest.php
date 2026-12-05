@@ -763,6 +763,60 @@ class GameTest extends TestCase
         $this->assertSame(1, $attempt->correct_count);
     }
 
+    public function test_tts_accepts_matching_words_that_cross_at_their_shared_start(): void
+    {
+        $level = GameLevel::query()->where('mode', 'tts')->where('level_number', 1)->firstOrFail();
+        GameQuestion::factory()->for($level)->create([
+            'position' => 1,
+            'prompt' => 'Wilayah dengan banyak gedung dan jalan',
+            'answer' => 'PERKOTAAN',
+            'crossword_direction' => 'across',
+            'crossword_row' => 1,
+            'crossword_column' => 1,
+        ]);
+        GameQuestion::factory()->for($level)->create([
+            'position' => 2,
+            'prompt' => 'Tumbuhan berkayu yang memiliki batang dan ranting',
+            'answer' => 'POHON',
+            'crossword_direction' => 'down',
+            'crossword_row' => 1,
+            'crossword_column' => 1,
+        ]);
+
+        $response = $this->post(route('games.attempts.store'), [
+            'username' => 'Anatomi',
+            'avatar' => 'avatar_1',
+            'game_level_id' => $level->id,
+        ]);
+        $attempt = GameAttempt::query()->firstOrFail();
+
+        $response->assertRedirectToRoute('games.attempts.show', $attempt);
+
+        $this->get(route('games.attempts.show', $attempt))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('crossword.cells', fn ($cells): bool => $cells->contains(
+                    fn (array $cell): bool => $cell['across_position'] === 1
+                        && $cell['down_position'] === 2
+                        && $cell['numbers'] === [1, 2],
+                )));
+    }
+
+    public function test_automatic_tts_layout_accepts_matching_words_at_their_shared_start(): void
+    {
+        $board = (new CrosswordGenerator)->generateAutomatic([
+            ['position' => 1, 'prompt' => 'Petunjuk mendatar', 'answer' => 'AB'],
+            ['position' => 2, 'prompt' => 'Petunjuk menurun', 'answer' => 'AC'],
+        ]);
+
+        $sharedCell = collect($board['cells'])->first(
+            fn (array $cell): bool => $cell['across_position'] === 1 && $cell['down_position'] === 2,
+        );
+
+        $this->assertNotNull($sharedCell);
+        $this->assertSame([1, 2], $sharedCell['numbers']);
+    }
+
     public function test_tts_attempt_rejects_mismatched_crossing_letters_before_starting(): void
     {
         $level = GameLevel::query()->where('mode', 'tts')->where('level_number', 1)->firstOrFail();

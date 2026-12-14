@@ -817,6 +817,24 @@ class GameTest extends TestCase
         $this->assertSame([1, 2], $sharedCell['numbers']);
     }
 
+    public function test_tts_preview_keeps_board_visible_for_mismatched_crossings(): void
+    {
+        $preview = (new CrosswordGenerator)->generatePreview([
+            ['position' => 1, 'prompt' => 'Kata pertama', 'answer' => 'CAT', 'crossword_direction' => 'across', 'crossword_row' => 1, 'crossword_column' => 1],
+            ['position' => 2, 'prompt' => 'Kata kedua', 'answer' => 'DOG', 'crossword_direction' => 'down', 'crossword_row' => 1, 'crossword_column' => 2],
+        ]);
+
+        $conflict = collect($preview['cells'])->first(
+            fn (array $cell): bool => $cell['has_conflict'] === true,
+        );
+
+        $this->assertNotEmpty($preview['cells']);
+        $this->assertNotNull($conflict);
+        $this->assertContains('A', $conflict['preview_letters']);
+        $this->assertContains('D', $conflict['preview_letters']);
+        $this->assertNotEmpty($preview['issues']);
+    }
+
     public function test_tts_attempt_rejects_mismatched_crossing_letters_before_starting(): void
     {
         $level = GameLevel::query()->where('mode', 'tts')->where('level_number', 1)->firstOrFail();

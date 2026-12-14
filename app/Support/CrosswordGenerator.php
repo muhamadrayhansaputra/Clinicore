@@ -157,6 +157,235 @@ class CrosswordGenerator
     }
 
     /**
+     * Build a visual preview even when the manual crossword layout contains conflicts.
+     *
+     * @param  array<int, array{position: int, prompt: string, answer: string, crossword_direction?: string|null, crossword_row?: int|null, crossword_column?: int|null}>  $questions
+     * @return array{
+     *     rows: int,
+     *     columns: int,
+     *     entries: array<int, array{position: int, direction: string, row: int, column: int, prompt: string, number: int, cells: array<int, string>}>,
+     *     cells: array<int, array{key: string, row: int, column: int, numbers: array<int, int>, across_position: int|null, down_position: int|null, preview_letters: array<int, string>, has_conflict: bool}>,
+     *     issues: array<int, string>
+     * }
+     */
+    public function generatePreview(array $questions): array
+    {
+        if ($questions === []) {
+            return [
+                'rows' => 1,
+                'columns' => 1,
+                'entries' => [],
+                'cells' => [],
+                'issues' => ['Level TTS ini belum memiliki soal.'],
+            ];
+        }
+
+        usort($questions, fn (array $first, array $second): int => (int) $first['position'] <=> (int) $second['position']);
+
+        $entries = [];
+        $issues = [];
+        $occupiedCells = [];
+
+        foreach ($questions as $question) {
+            $position = (int) $question['position'];
+            $direction = $question['crossword_direction'] ?? null;
+            $row = $question['crossword_row'] ?? null;
+            $column = $question['crossword_column'] ?? null;
+
+            if (
+                ! in_array($direction, ['across', 'down'], true)
+                || ! is_numeric($row)
+                || ! is_numeric($column)
+                || (int) $row < 1
+                || (int) $row > self::MAX_BOARD_DIMENSION
+                || (int) $column < 1
+                || (int) $column > self::MAX_BOARD_DIMENSION
+            ) {
+                $issues[] = "Soal nomor {$position}: arah, baris, atau kolom belum lengkap atau tidak valid.";
+
+                continue;
+            }
+
+            try {
+                $letters = $this->answerLetters((string) $question['answer'], $position);
+            } catch (InvalidArgumentException $exception) {
+                $issues[] = $exception->getMessage();
+
+                continue;
+            }
+
+            $rawRow = (int) $row - 1;
+            $rawColumn = (int) $column - 1;
+            $entryCells = [];
+
+            foreach ($letters as $index => $letter) {
+                $cellRow = $rawRow + ($direction === 'down' ? $index : 0);
+                $cellColumn = $rawColumn + ($direction === 'across' ? $index : 0);
+
+                if ($cellRow >= self::MAX_BOARD_DIMENSION || $cellColumn >= self::MAX_BOARD_DIMENSION) {
+                    $issues[] = "Jawaban soal nomor {$position} melebihi ukuran papan 40 × 40.";
+
+                    continue;
+                }
+
+                $key = $cellRow.':'.$cellColumn;
+                $entryCells[] = $key;
+
+                if (! isset($occupiedCells[$key])) {
+                    $occupiedCells[$key] = [
+                        'letters' => [],
+                        'directions' => [],
+                        'positions' => [],
+                        'has_conflict' => false,
+                    ];
+                }
+
+                if (! in_array($letter, $occupiedCells[$key]['letters'], true)) {
+                    $occupiedCells[$key]['letters'][] = $letter;
+                }
+
+                if (isset($occupiedCells[$key]['directions'][$direction])) {
+                    $issues[] = "Soal nomor {$position} bertumpuk searah dengan soal nomor {$occupiedCells[$key]['directions'][$direction]}.";
+                    $occupiedCells[$key]['has_conflict'] = true;
+                } else {
+                    $occupiedCells[$key]['directions'][$direction] = $position;
+                }
+
+                if (! in_array($position, $occupiedCells[$key]['positions'], true)) {
+                    $occupiedCells[$key]['positions'][] = $position;
+                }
+            }
+
+            if ($entryCells === []) {
+                continue;
+            }
+
+            $entries[] = [
+                'position' => $position,
+                'direction' => $direction,
+                'row' => $rawRow,
+                'column' => $rawColumn,
+                'prompt' => (string) $question['prompt'],
+                'letters' => $letters,
+                'cells' => $entryCells,
+            ];
+        }
+
+        foreach ($occupiedCells as $key => $occupiedCell) {
+            if (count($occupiedCell['letters']) > 1) {
+                $positions = implode(' dan ', array_map('strval', $occupiedCell['positions']));
+                $issues[] = "Persilangan soal nomor {$positions} memiliki huruf yang tidak cocok.";
+                $occupiedCells[$key]['has_conflict'] = true;
+            }
+        }
+
+        $issues = array_values(array_unique($issues));
+
+        if ($entries === []) {
+            return [
+                'rows' => 1,
+                'columns' => 1,
+                'entries' => [],
+                'cells' => [],
+                'issues' => $issues,
+            ];
+        }
+
+        $rows = [];
+        $columns = [];
+
+        foreach ($entries as $entry) {
+            foreach ($entry['cells'] as $rawKey) {
+                [$row, $column] = array_map('intval', explode(':', $rawKey));
+                $rows[] = $row;
+                $columns[] = $column;
+            }
+        }
+
+        $rowOffset = min($rows);
+        $columnOffset = min($columns);
+        $boardCells = [];
+        $boardEntries = [];
+
+        foreach ($entries as $entry) {
+            $row = $entry['row'] - $rowOffset;
+            $column = $entry['column'] - $columnOffset;
+            $entryCells = [];
+
+            foreach ($entry['letters'] as $index => $letter) {
+                $cellRow = $row + ($entry['direction'] === 'down' ? $index : 0);
+                $cellColumn = $column + ($entry['direction'] === 'across' ? $index : 0);
+                $key = $cellRow.':'.$cellColumn;
+
+                if (! in_array($key, $entryCells, true)) {
+                    $entryCells[] = $key;
+                }
+
+                $cell = $boardCells[$key] ?? [
+                    'key' => $key,
+                    'row' => $cellRow,
+                    'column' => $cellColumn,
+                    'numbers' => [],
+                    'across_position' => null,
+                    'down_position' => null,
+                    'preview_letters' => [],
+                    'has_conflict' => false,
+                ];
+                $cell[$entry['direction'].'_position'] = $entry['position'];
+
+                if ($index === 0) {
+                    $cell['numbers'][] = $entry['position'];
+                }
+
+                $boardCells[$key] = $cell;
+            }
+
+            $boardEntries[] = [
+                'position' => $entry['position'],
+                'direction' => $entry['direction'],
+                'row' => $row,
+                'column' => $column,
+                'prompt' => $entry['prompt'],
+                'number' => $entry['position'],
+                'cells' => $entryCells,
+            ];
+        }
+
+        foreach ($boardCells as $key => &$cell) {
+            $rawKey = null;
+
+            foreach ($occupiedCells as $occupiedKey => $occupiedCell) {
+                [$rawRow, $rawColumn] = array_map('intval', explode(':', $occupiedKey));
+                if ($rawRow - $rowOffset === $cell['row'] && $rawColumn - $columnOffset === $cell['column']) {
+                    $rawKey = $occupiedKey;
+                    break;
+                }
+            }
+
+            $letters = $rawKey !== null ? $occupiedCells[$rawKey]['letters'] : [];
+            sort($letters);
+            sort($cell['numbers']);
+            $cell['preview_letters'] = array_values($letters);
+            $cell['has_conflict'] = count($letters) > 1
+                || ($rawKey !== null && $occupiedCells[$rawKey]['has_conflict']);
+        }
+
+        unset($cell);
+
+        usort($boardCells, fn (array $first, array $second): int => $first['row'] <=> $second['row']
+            ?: $first['column'] <=> $second['column']);
+        usort($boardEntries, fn (array $first, array $second): int => $first['number'] <=> $second['number']);
+
+        return [
+            'rows' => max($rows) - $rowOffset + 1,
+            'columns' => max($columns) - $columnOffset + 1,
+            'entries' => array_values($boardEntries),
+            'cells' => array_values($boardCells),
+            'issues' => $issues,
+        ];
+    }
+
+    /**
      * @param  array{position: int, prompt: string, letters: array<int, string>, direction: string, row: int, column: int}  $entry
      * @param  array<int, array{position: int, prompt: string, letters: array<int, string>, direction: string, row: int, column: int}>  $placedEntries
      * @return array<int, array{position: int, prompt: string, letters: array<int, string>, direction: string, row: int, column: int, intersections: int}>
